@@ -8,6 +8,7 @@ type SidebarProps = {
 
 const navItems = [
   { label: "المزادات المباشرة", labelEn: "Live Auctions", icon: "🔴", href: "/auction/live", color: "text-red-400" },
+  { label: "بدء بث مباشر", labelEn: "Go Live", icon: "📡", href: "/go-live", color: "text-red-400" },
   { label: "الإعلانات", labelEn: "Classifieds", icon: "🟡", href: "/classifieds", color: "text-yellow-400" },
   { type: "divider" as const },
   { label: "الأغنام", labelEn: "Sheep", icon: "🐑", href: "/classifieds?cat=sheep" },

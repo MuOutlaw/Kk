@@ -6,5 +6,34 @@ export default defineSchema({
     tokenIdentifier: v.string(),
     name: v.optional(v.string()),
     email: v.optional(v.string()),
-  }).index("by_token", ["tokenIdentifier"]),
+    // Identity verification fields
+    isVerified: v.optional(v.boolean()),
+    nationalId: v.optional(v.string()), // hashed/masked stored value
+    verificationStatus: v.optional(
+      v.union(
+        v.literal("unverified"),
+        v.literal("pending"),
+        v.literal("verified"),
+        v.literal("rejected")
+      )
+    ),
+    verificationSubmittedAt: v.optional(v.string()),
+  })
+    .index("by_token", ["tokenIdentifier"])
+    .index("by_verification_status", ["verificationStatus"]),
+
+  liveStreams: defineTable({
+    hostId: v.id("users"),
+    channelName: v.string(),
+    title: v.string(),
+    category: v.string(),
+    description: v.optional(v.string()),
+    status: v.union(v.literal("live"), v.literal("ended")),
+    viewerCount: v.number(),
+    startedAt: v.string(),
+    endedAt: v.optional(v.string()),
+    thumbnail: v.optional(v.string()),
+  })
+    .index("by_host", ["hostId"])
+    .index("by_status", ["status"]),
 });

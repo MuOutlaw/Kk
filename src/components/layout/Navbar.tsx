@@ -67,10 +67,10 @@ export default function Navbar({ onMenuToggle }: NavbarProps) {
         <Button
           size="sm"
           className="gap-1.5 bg-red-600 hover:bg-red-500 text-white border-0 text-xs h-8 cursor-pointer"
-          onClick={() => navigate("/auction/live")}
+          onClick={() => navigate("/go-live")}
         >
           <Video size={13} />
-          <span>بدء مزاد</span>
+          <span>بدء بث</span>
         </Button>
         <Button
           size="sm"
