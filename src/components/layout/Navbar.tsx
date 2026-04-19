@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Bell, ChevronDown, Menu, Plus, Search, Video, X } from "lucide-react";
+import { Bell, ChevronDown, Menu, Plus, Search, Video, X, Sun, Moon } from "lucide-react";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import {
@@ -20,6 +20,7 @@ import NotificationsPanel from "@/components/layout/NotificationsPanel.tsx";
 import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api.js";
 import { Authenticated } from "convex/react";
+import { useTheme } from "next-themes";
 
 type NavbarProps = {
   onMenuToggle: () => void;
@@ -58,11 +59,13 @@ function NotificationBell() {
 export default function Navbar({ onMenuToggle }: NavbarProps) {
   const [searchOpen, setSearchOpen] = useState(false);
   const navigate = useNavigate();
+  const { theme, setTheme } = useTheme();
+
+  const isDark = theme === "dark";
 
   return (
     <header
-      className="sticky top-0 z-50 flex items-center gap-3 px-3 md:px-5 h-14 border-b border-border"
-      style={{ background: "oklch(0.14 0.035 240)" }}
+      className="sticky top-0 z-50 flex items-center gap-3 px-3 md:px-5 h-14 border-b border-border bg-sidebar"
     >
       {/* Hamburger + Logo */}
       <button
@@ -125,10 +128,14 @@ export default function Navbar({ onMenuToggle }: NavbarProps) {
         <NotificationBell />
       </Authenticated>
 
-      {/* Fallback bell for unauthenticated */}
-      <div className="authenticated-hidden">
-        {/* handled by Authenticated above */}
-      </div>
+      {/* Dark/Light mode toggle */}
+      <button
+        onClick={() => setTheme(isDark ? "light" : "dark")}
+        className="relative text-muted-foreground hover:text-foreground transition-colors cursor-pointer p-1 rounded-md hover:bg-muted/50"
+        aria-label="تبديل المظهر"
+      >
+        {isDark ? <Sun size={17} /> : <Moon size={17} />}
+      </button>
 
       {/* User Dropdown */}
       <DropdownMenu>
@@ -151,8 +158,7 @@ export default function Navbar({ onMenuToggle }: NavbarProps) {
 
       {/* Mobile search bar overlay */}
       {searchOpen && (
-        <div className="absolute top-14 left-0 right-0 p-3 border-b border-border md:hidden z-50"
-          style={{ background: "oklch(0.14 0.035 240)" }}>
+        <div className="absolute top-14 left-0 right-0 p-3 border-b border-border md:hidden z-50 bg-sidebar">
           <div className="relative">
             <Search size={15} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input

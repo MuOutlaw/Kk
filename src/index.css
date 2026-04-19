@@ -54,43 +54,42 @@
 
 :root {
   --radius: 0.5rem;
-  /* Deep Blue base — AlSafat dark theme */
-  --background: oklch(0.118 0.03 240);
-  --foreground: oklch(0.95 0.005 240);
-  --card: oklch(0.158 0.035 240);
-  --card-foreground: oklch(0.95 0.005 240);
-  --popover: oklch(0.158 0.035 240);
-  --popover-foreground: oklch(0.95 0.005 240);
-  /* Soft Green primary for bids/actions */
-  --primary: oklch(0.72 0.18 152);
-  --primary-foreground: oklch(0.1 0.02 152);
-  --secondary: oklch(0.2 0.04 240);
-  --secondary-foreground: oklch(0.85 0.01 240);
-  --muted: oklch(0.2 0.04 240);
-  --muted-foreground: oklch(0.6 0.02 240);
-  /* Silver accent */
-  --accent: oklch(0.78 0.01 240);
-  --accent-foreground: oklch(0.12 0.03 240);
-  --destructive: oklch(0.65 0.22 27);
-  --border: oklch(0.28 0.04 240);
-  --input: oklch(0.22 0.04 240);
-  --ring: oklch(0.72 0.18 152);
-  --chart-1: oklch(0.72 0.18 152);
-  --chart-2: oklch(0.6 0.15 240);
-  --chart-3: oklch(0.78 0.01 240);
-  --chart-4: oklch(0.65 0.22 27);
-  --chart-5: oklch(0.75 0.12 60);
-  --sidebar: oklch(0.14 0.035 240);
-  --sidebar-foreground: oklch(0.9 0.01 240);
-  --sidebar-primary: oklch(0.72 0.18 152);
-  --sidebar-primary-foreground: oklch(0.1 0.02 152);
-  --sidebar-accent: oklch(0.22 0.04 240);
-  --sidebar-accent-foreground: oklch(0.85 0.01 240);
-  --sidebar-border: oklch(0.25 0.04 240);
-  --sidebar-ring: oklch(0.72 0.18 152);
+  /* Light mode — AlSafat light theme */
+  --background: oklch(0.97 0.005 240);
+  --foreground: oklch(0.15 0.03 240);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.15 0.03 240);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.15 0.03 240);
+  --primary: oklch(0.55 0.18 152);
+  --primary-foreground: oklch(0.98 0.005 152);
+  --secondary: oklch(0.92 0.01 240);
+  --secondary-foreground: oklch(0.25 0.04 240);
+  --muted: oklch(0.93 0.01 240);
+  --muted-foreground: oklch(0.5 0.03 240);
+  --accent: oklch(0.88 0.015 240);
+  --accent-foreground: oklch(0.2 0.04 240);
+  --destructive: oklch(0.55 0.22 27);
+  --border: oklch(0.88 0.015 240);
+  --input: oklch(0.92 0.01 240);
+  --ring: oklch(0.55 0.18 152);
+  --chart-1: oklch(0.55 0.18 152);
+  --chart-2: oklch(0.5 0.15 240);
+  --chart-3: oklch(0.6 0.01 240);
+  --chart-4: oklch(0.55 0.22 27);
+  --chart-5: oklch(0.6 0.12 60);
+  --sidebar: oklch(0.95 0.008 240);
+  --sidebar-foreground: oklch(0.2 0.03 240);
+  --sidebar-primary: oklch(0.55 0.18 152);
+  --sidebar-primary-foreground: oklch(0.98 0.005 152);
+  --sidebar-accent: oklch(0.9 0.015 240);
+  --sidebar-accent-foreground: oklch(0.25 0.04 240);
+  --sidebar-border: oklch(0.86 0.015 240);
+  --sidebar-ring: oklch(0.55 0.18 152);
 }
 
 .dark {
+  /* Deep Blue base — AlSafat dark theme */
   --background: oklch(0.118 0.03 240);
   --foreground: oklch(0.95 0.005 240);
   --card: oklch(0.158 0.035 240);

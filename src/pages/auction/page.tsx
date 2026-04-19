@@ -252,10 +252,7 @@ function BidPanel({
   };
 
   return (
-    <div
-      className="sticky bottom-0 border-t border-border p-3 md:p-4 z-20"
-      style={{ background: "oklch(0.14 0.035 240)" }}
-    >
+    <div className="sticky bottom-0 border-t border-border p-3 md:p-4 z-20 bg-sidebar">
       <div className="flex items-center justify-between mb-3">
         <div>
           <p className="text-muted-foreground text-xs mb-0.5">أعلى مزايدة حالية</p>
@@ -522,8 +519,7 @@ function AuctionDetailView({ auctionId, onBack }: { auctionId: string; onBack: (
     <div className="flex flex-col min-h-full">
       {/* Top bar */}
       <div
-        className="flex items-center justify-between px-4 py-2.5 border-b border-border text-sm flex-shrink-0"
-        style={{ background: "oklch(0.14 0.035 240)" }}
+        className="flex items-center justify-between px-4 py-2.5 border-b border-border text-sm flex-shrink-0 bg-sidebar"
       >
         <div className="flex items-center gap-2 text-muted-foreground">
           <button onClick={onBack} className="hover:text-foreground transition-colors flex items-center gap-1 cursor-pointer">
@@ -662,8 +658,7 @@ function AuctionDetailView({ auctionId, onBack }: { auctionId: string; onBack: (
             <BidPanel auction={auction} onBid={handlePlaceBid} />
           </Authenticated>
           <Unauthenticated>
-            <div className="sticky bottom-0 border-t border-border p-4 flex items-center justify-between gap-4"
-              style={{ background: "oklch(0.14 0.035 240)" }}>
+            <div className="sticky bottom-0 border-t border-border p-4 flex items-center justify-between gap-4 bg-sidebar">
               <p className="text-sm text-muted-foreground">سجّل دخولك للمزايدة</p>
               <SignInButton />
             </div>
