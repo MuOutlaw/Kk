@@ -1,8 +1,11 @@
 import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { useEffect } from "react";
+import { toast } from "sonner";
 import { DefaultProviders } from "./components/providers/default.tsx";
 import AuthCallback from "./pages/auth/Callback.tsx";
 import AppLayout from "./components/layout/AppLayout.tsx";
 import HomePage from "./pages/home/page.tsx";
+import LiveAuctionPage from "./pages/auction/page.tsx";
 import NotFound from "./pages/NotFound.tsx";
 
 export default function App() {
@@ -13,7 +16,7 @@ export default function App() {
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route element={<AppLayout />}>
             <Route path="/" element={<HomePage />} />
-            <Route path="/auction/live" element={<LiveAuctionPageLazy />} />
+            <Route path="/auction/live" element={<LiveAuctionPage />} />
             <Route path="/classifieds" element={<ClassifiedsPageLazy />} />
             <Route path="/ad/detail" element={<AdDetailPageLazy />} />
           </Route>
@@ -24,10 +27,7 @@ export default function App() {
   );
 }
 
-// Lazy placeholder pages (will be built in later milestones)
-import { toast } from "sonner";
-import { useEffect } from "react";
-
+// Coming-soon placeholders for unbuilt pages
 function ComingSoon({ title }: { title: string }) {
   useEffect(() => {
     toast.info(`${title} — قريباً في الإصدار القادم!`);
@@ -43,9 +43,6 @@ function ComingSoon({ title }: { title: string }) {
   );
 }
 
-function LiveAuctionPageLazy() {
-  return <ComingSoon title="صفحة المزاد المباشر" />;
-}
 function ClassifiedsPageLazy() {
   return <ComingSoon title="صفحة الإعلانات" />;
 }
