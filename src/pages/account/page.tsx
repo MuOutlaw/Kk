@@ -519,7 +519,12 @@ function SavedTab() {
   const items = MY_ADS.slice(0, 3);
   return (
     <div className="space-y-3">
-      <p className="text-sm text-muted-foreground">الإعلانات التي حفظتها</p>
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-muted-foreground">الإعلانات التي حفظتها</p>
+        <Button size="sm" variant="ghost" className="text-xs text-primary gap-1" onClick={() => navigate("/saved")}>
+          عرض الكل
+        </Button>
+      </div>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         {items.map((ad, i) => (
           <motion.div

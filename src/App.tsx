@@ -9,6 +9,7 @@ import AdDetailPage from "./pages/ad-detail/page.tsx";
 import PostAdPage from "./pages/post-ad/page.tsx";
 import AccountPage from "./pages/account/page.tsx";
 import SellerPage from "./pages/seller/page.tsx";
+import SavedPage from "./pages/saved/page.tsx";
 import NotFound from "./pages/NotFound.tsx";
 
 export default function App() {
@@ -25,6 +26,7 @@ export default function App() {
             <Route path="/post-ad" element={<PostAdPage />} />
             <Route path="/account" element={<AccountPage />} />
             <Route path="/seller" element={<SellerPage />} />
+            <Route path="/saved" element={<SavedPage />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>
