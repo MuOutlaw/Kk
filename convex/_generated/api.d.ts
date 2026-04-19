@@ -9,6 +9,7 @@
  */
 
 import type * as auctions from "../auctions.js";
+import type * as config from "../config.js";
 import type * as notifications from "../notifications.js";
 import type * as streams from "../streams.js";
 import type * as users from "../users.js";
@@ -21,6 +22,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auctions: typeof auctions;
+  config: typeof config;
   notifications: typeof notifications;
   streams: typeof streams;
   users: typeof users;

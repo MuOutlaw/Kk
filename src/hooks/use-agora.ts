@@ -7,9 +7,7 @@ import type {
   IAgoraRTCRemoteUser,
 } from "agora-rtc-sdk-ng";
 
-// Agora App ID — stored as env var, falls back to placeholder for demo
-const APP_ID = import.meta.env.VITE_AGORA_APP_ID as string | undefined;
-
+// Agora App ID — passed in from caller (fetched from Convex backend secret)
 export type StreamRole = "host" | "audience";
 
 export interface UseAgoraReturn {
@@ -28,7 +26,7 @@ export interface UseAgoraReturn {
   toggleCam: () => Promise<void>;
 }
 
-export function useAgora(): UseAgoraReturn {
+export function useAgora(appId?: string | null): UseAgoraReturn {
   const clientRef = useRef<IAgoraRTCClient | null>(null);
   const [localVideoTrack, setLocalVideoTrack] = useState<ICameraVideoTrack | null>(null);
   const [localAudioTrack, setLocalAudioTrack] = useState<IMicrophoneAudioTrack | null>(null);
@@ -67,15 +65,14 @@ export function useAgora(): UseAgoraReturn {
 
   const joinAsHost = useCallback(async (channelName: string) => {
     const client = clientRef.current;
-    if (!client || !APP_ID) {
-      setError("VITE_AGORA_APP_ID غير مضبوط. أضفه في إعدادات المشروع (Secrets).");
+    if (!client || !appId) {
+      setError("لم يتم ضبط مفتاح Agora. تأكد من إضافة AGORA_APP_ID في Secrets.");
       return;
     }
     setIsLoading(true);
     setError(null);
     try {
-      await client.join(APP_ID, channelName, null, null);
-      client.setClientRole("host");
+      await client.join(appId, channelName, null, null);
       const [audio, video] = await AgoraRTC.createMicrophoneAndCameraTracks();
       await client.publish([audio, video]);
       setLocalAudioTrack(audio);
@@ -87,18 +84,18 @@ export function useAgora(): UseAgoraReturn {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [appId]);
 
   const joinAsAudience = useCallback(async (channelName: string) => {
     const client = clientRef.current;
-    if (!client || !APP_ID) {
-      setError("VITE_AGORA_APP_ID غير مضبوط.");
+    if (!client || !appId) {
+      setError("لم يتم ضبط مفتاح Agora.");
       return;
     }
     setIsLoading(true);
     setError(null);
     try {
-      await client.join(APP_ID, channelName, null, null);
+      await client.join(appId, channelName, null, null);
       client.setClientRole("audience", { level: 2 });
       setIsJoined(true);
     } catch (err) {
@@ -107,7 +104,7 @@ export function useAgora(): UseAgoraReturn {
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [appId]);
 
   const leave = useCallback(async () => {
     localVideoTrack?.stop();

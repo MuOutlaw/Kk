@@ -84,7 +84,8 @@ function GoLiveInner() {
   const startStream = useMutation(api.streams.startStream);
   const endStreamMutation = useMutation(api.streams.endStream);
 
-  const agora = useAgora();
+  const agoraAppId = useQuery(api.config.getAgoraAppId);
+  const agora = useAgora(agoraAppId);
 
   const [phase, setPhase] = useState<"setup" | "live">("setup");
   const [streamId, setStreamId] = useState<Id<"liveStreams"> | null>(null);
@@ -245,18 +246,18 @@ function GoLiveInner() {
               </Field>
             </div>
 
-            {/* Agora notice */}
-            <div className="flex items-start gap-2 p-3 bg-blue-500/10 rounded-xl border border-blue-500/20">
-              <Wifi className="w-4 h-4 text-blue-400 mt-0.5 shrink-0" />
-              <div className="text-xs text-blue-300 space-y-1">
-                <p className="font-semibold">البث مدعوم بـ Agora RTC</p>
-                <p className="text-blue-300/80">
-                  يتطلب إضافة المتغير <code className="bg-blue-500/20 px-1 rounded">VITE_AGORA_APP_ID</code> في إعدادات المشروع (Secrets).
-                  احصل عليه من{" "}
-                  <a href="https://console.agora.io" target="_blank" rel="noreferrer" className="underline">
-                    console.agora.io
-                  </a>
+            {/* Agora status */}
+            <div className={`flex items-start gap-2 p-3 rounded-xl border ${agoraAppId ? "bg-green-500/10 border-green-500/20" : "bg-blue-500/10 border-blue-500/20"}`}>
+              <Wifi className={`w-4 h-4 mt-0.5 shrink-0 ${agoraAppId ? "text-green-400" : "text-blue-400"}`} />
+              <div className="text-xs space-y-1">
+                <p className={`font-semibold ${agoraAppId ? "text-green-300" : "text-blue-300"}`}>
+                  {agoraAppId ? "البث مدعوم بـ Agora RTC ✓" : "البث مدعوم بـ Agora RTC"}
                 </p>
+                {!agoraAppId && (
+                  <p className="text-blue-300/80">
+                    جاري تحميل مفتاح Agora...
+                  </p>
+                )}
               </div>
             </div>
 
