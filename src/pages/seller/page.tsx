@@ -279,7 +279,7 @@ export default function SellerPage() {
             <Button
               size="sm"
               className="gap-1.5"
-              onClick={() => toast.info("ميزة المراسلة قادمة قريباً!")}
+              onClick={() => navigate("/messages")}
             >
               <MessageSquare className="w-3.5 h-3.5" />
               مراسلة

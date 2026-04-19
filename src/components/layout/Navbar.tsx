@@ -62,7 +62,7 @@ export default function Navbar({ onMenuToggle }: NavbarProps) {
   const [searchOpen, setSearchOpen] = useState(false);
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
-  const { user } = useAuth();
+  const { user, removeUser } = useAuth();
 
   const isDark = theme === "dark";
   // Only show admin button when user is fully loaded AND email is in the allowed list
@@ -171,7 +171,7 @@ export default function Navbar({ onMenuToggle }: NavbarProps) {
           <DropdownMenuItem className="cursor-pointer" onClick={() => navigate("/account")}>مزاداتي</DropdownMenuItem>
           <DropdownMenuItem className="cursor-pointer" onClick={() => navigate("/account")}>إعلاناتي</DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem className="cursor-pointer text-destructive">تسجيل الخروج</DropdownMenuItem>
+          <DropdownMenuItem className="cursor-pointer text-destructive" onClick={() => { removeUser(); }}>تسجيل الخروج</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 

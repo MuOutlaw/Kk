@@ -515,7 +515,7 @@ export default function ClassifiedsPage() {
           </div>
 
           {/* Post Ad CTA */}
-          <Button size="sm" className="gap-1.5 h-9 cursor-pointer flex-shrink-0 hidden sm:flex">
+          <Button size="sm" className="gap-1.5 h-9 cursor-pointer flex-shrink-0 hidden sm:flex" onClick={() => navigate("/post-ad")}>
             + نشر إعلان
           </Button>
         </div>

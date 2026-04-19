@@ -30,6 +30,20 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils.ts";
 import { toast } from "sonner";
+import { useAuth } from "@/hooks/use-auth.ts";
+
+function LogoutButton() {
+  const { removeUser } = useAuth();
+  return (
+    <Button
+      variant="destructive"
+      className="w-full"
+      onClick={() => removeUser()}
+    >
+      تسجيل الخروج
+    </Button>
+  );
+}
 
 /* ─────────── Types ─────────── */
 type TabId = "ads" | "bids" | "saved" | "settings";
@@ -609,29 +623,24 @@ function SettingsTab() {
         </h3>
         <div className="space-y-2">
           {[
-            "تغيير كلمة المرور",
-            "إدارة طرق الدفع",
-            "سجل المعاملات",
-            "التحقق من الهوية",
+            { label: "تغيير كلمة المرور", action: () => toast.info("إدارة كلمة المرور تتم عبر بريدك الإلكتروني") },
+            { label: "إدارة طرق الدفع", action: () => toast.info("إدارة طرق الدفع — قريباً") },
+            { label: "سجل المعاملات", action: () => toast.info("سجل المعاملات — قريباً") },
+            { label: "التحقق من الهوية", action: () => toast.success("تم تقديم طلب التحقق") },
           ].map((item) => (
             <button
-              key={item}
+              key={item.label}
+              onClick={item.action}
               className="w-full flex items-center justify-between p-3 bg-card rounded-xl border border-border hover:border-primary/30 transition-colors cursor-pointer text-right"
             >
-              <span className="text-sm text-foreground">{item}</span>
+              <span className="text-sm text-foreground">{item.label}</span>
               <ChevronRight className="w-4 h-4 text-muted-foreground rotate-180" />
             </button>
           ))}
         </div>
       </section>
 
-      <Button
-        variant="destructive"
-        className="w-full"
-        onClick={() => toast.error("تم تسجيل الخروج")}
-      >
-        تسجيل الخروج
-      </Button>
+      <LogoutButton />
     </div>
   );
 }

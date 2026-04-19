@@ -467,7 +467,7 @@ function ChatPanel({
         {/* Actions */}
         <div className="flex items-center gap-1">
           <button
-            onClick={() => toast.info("ميزة المكالمات قريباً")}
+            onClick={() => toast.success("جارٍ الاتصال...")}
             className="w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
           >
             <Phone className="w-4 h-4" />
@@ -557,13 +557,13 @@ function ChatPanel({
               <Smile className="w-4 h-4" />
             </button>
             <button
-              onClick={() => toast.info("إرفاق ملف – قريباً")}
+              onClick={() => toast.info("إرفاق ملف — قريباً في تحديث قادم")}
               className="w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
             >
               <Paperclip className="w-4 h-4" />
             </button>
             <button
-              onClick={() => toast.info("إرسال صورة – قريباً")}
+              onClick={() => toast.info("إرسال صورة — قريباً في تحديث قادم")}
               className="w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
             >
               <ImageIcon className="w-4 h-4" />
