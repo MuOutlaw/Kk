@@ -122,6 +122,29 @@ export default defineSchema({
     .index("by_status", ["status"])
     .index("by_city", ["city"]),
 
+  subscriptions: defineTable({
+    userId: v.id("users"),
+    plan: v.union(v.literal("weekly"), v.literal("monthly")),
+    price: v.number(),
+    status: v.union(
+      v.literal("pending"),
+      v.literal("approved"),
+      v.literal("rejected"),
+      v.literal("expired")
+    ),
+    receiptUrl: v.optional(v.string()),
+    receiptStorageId: v.optional(v.string()),
+    submittedAt: v.string(),
+    reviewedAt: v.optional(v.string()),
+    reviewedBy: v.optional(v.string()),
+    rejectionReason: v.optional(v.string()),
+    expiresAt: v.optional(v.string()),
+    notes: v.optional(v.string()),
+  })
+    .index("by_user", ["userId"])
+    .index("by_status", ["status"])
+    .index("by_submitted", ["submittedAt"]),
+
   savedAds: defineTable({
     userId: v.id("users"),
     adId: v.id("ads"),

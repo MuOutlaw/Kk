@@ -14,6 +14,7 @@ import MessagesPage from "./pages/messages/page.tsx";
 import GoLivePage from "./pages/live/go-live.tsx";
 import OtpPage from "./pages/otp/page.tsx";
 import AdminDashboardPage from "./pages/admin/page.tsx";
+import SubscriptionsPage from "./pages/subscriptions/page.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import LoginPage from "./pages/login/page.tsx";
 
@@ -35,6 +36,7 @@ export default function App() {
             <Route path="/messages" element={<MessagesPage />} />
             <Route path="/go-live" element={<GoLivePage />} />
             <Route path="/otp" element={<OtpPage />} />
+            <Route path="/subscriptions" element={<SubscriptionsPage />} />
           </Route>
           <Route path="/admin" element={<AdminDashboardPage />} />
           <Route path="/login" element={<LoginPage />} />

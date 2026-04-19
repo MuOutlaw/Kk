@@ -3,6 +3,7 @@ import { motion } from "motion/react";
 import { Eye, Flame, MapPin, Clock, BadgeCheck, TrendingUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
+import { toast } from "sonner";
 
 // ─── Mock Data ────────────────────────────────────────────────────────────────
 
@@ -309,24 +310,65 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ── Section 2: Categories ── */}
+      {/* ── Section 2: Service Cards ── */}
       <section className="mt-7 px-4">
-        <h2 className="text-base font-bold text-foreground mb-3">التصنيفات</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
-          {categories.map((cat, i) => (
-            <motion.button
-              key={cat.label}
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: i * 0.07, duration: 0.3 }}
-              onClick={() => navigate(`/classifieds${cat.href}`)}
-              className={`rounded-xl p-4 flex flex-col items-center gap-2 bg-gradient-to-br ${cat.color} border border-border hover:border-primary/40 transition-all cursor-pointer group`}
-            >
-              <span className="text-3xl group-hover:scale-110 transition-transform">{cat.icon}</span>
-              <span className="text-sm font-semibold text-foreground">{cat.label}</span>
-              <span className="text-[11px] text-muted-foreground">{cat.count.toLocaleString("ar-SA")} إعلان</span>
-            </motion.button>
-          ))}
+        <h2 className="text-base font-bold text-foreground mb-3">الخدمات</h2>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {/* Card 1: Premium Subscriptions */}
+          <motion.button
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.05 }}
+            onClick={() => navigate("/subscriptions")}
+            className="rounded-2xl p-5 flex flex-col gap-3 bg-gradient-to-br from-amber-900/40 to-amber-800/20 border border-amber-500/30 hover:border-amber-400/60 transition-all cursor-pointer group text-right"
+          >
+            <div className="w-10 h-10 rounded-xl bg-amber-500/20 flex items-center justify-center">
+              <span className="text-2xl">👑</span>
+            </div>
+            <div>
+              <p className="font-bold text-foreground text-sm">الباقات المميزة</p>
+              <p className="text-xs text-muted-foreground mt-0.5">ثبّت إعلانك في الأعلى وزِد ظهورك</p>
+            </div>
+            <div className="flex items-center gap-1">
+              <span className="text-[11px] text-amber-400 font-semibold">تبدأ من 29 ر.س</span>
+            </div>
+          </motion.button>
+
+          {/* Card 2: Platform Fees (coming soon) */}
+          <motion.button
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+            onClick={() => toast.info("سداد رسوم المنصة — قريباً")}
+            className="rounded-2xl p-5 flex flex-col gap-3 bg-gradient-to-br from-sky-900/40 to-sky-800/20 border border-sky-500/20 hover:border-sky-400/40 transition-all cursor-pointer group text-right"
+          >
+            <div className="w-10 h-10 rounded-xl bg-sky-500/20 flex items-center justify-center">
+              <span className="text-2xl">💳</span>
+            </div>
+            <div>
+              <p className="font-bold text-foreground text-sm">سداد رسوم المنصة</p>
+              <p className="text-xs text-muted-foreground mt-0.5">نظام عمولة المنصة والمدفوعات</p>
+            </div>
+            <span className="text-[11px] text-sky-400 font-semibold">قريباً</span>
+          </motion.button>
+
+          {/* Card 3: Nafaz Verification */}
+          <motion.button
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.15 }}
+            onClick={() => navigate("/verify-nafaz")}
+            className="rounded-2xl p-5 flex flex-col gap-3 bg-gradient-to-br from-emerald-900/40 to-emerald-800/20 border border-emerald-500/20 hover:border-emerald-400/40 transition-all cursor-pointer group text-right"
+          >
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/20 flex items-center justify-center">
+              <span className="text-2xl">🛡️</span>
+            </div>
+            <div>
+              <p className="font-bold text-foreground text-sm">توثيق الحساب</p>
+              <p className="text-xs text-muted-foreground mt-0.5">وثّق حسابك عبر نفاذ للحصول على حساب موثوق</p>
+            </div>
+            <span className="text-[11px] text-emerald-400 font-semibold">عبر نفاذ</span>
+          </motion.button>
         </div>
       </section>
 

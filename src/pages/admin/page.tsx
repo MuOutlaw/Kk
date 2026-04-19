@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Authenticated, Unauthenticated, AuthLoading } from "convex/react";
 import { AdminStatsRow, SectionCard } from "./_components/AdminStats.tsx";
 import { VerificationQueue } from "./_components/VerificationQueue.tsx";
@@ -21,19 +22,28 @@ import {
   X,
   RefreshCw,
   ShieldOff,
+  Crown,
+  CheckCircle2,
+  XCircle,
+  Clock,
+  ChevronLeft,
+  Receipt,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useQuery } from "convex/react";
+import { Badge } from "@/components/ui/badge";
+import { useQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api.js";
+import { toast } from "sonner";
 
-type Section = "overview" | "users" | "auctions" | "verifications" | "streams";
+type Section = "overview" | "users" | "auctions" | "verifications" | "streams" | "subscriptions";
 
 const navItems: { id: Section; label: string; icon: typeof LayoutDashboard }[] = [
-  { id: "overview",      label: "نظرة عامة",     icon: LayoutDashboard },
-  { id: "users",         label: "المستخدمون",    icon: Users },
-  { id: "auctions",      label: "المزادات",       icon: Gavel },
-  { id: "verifications", label: "التوثيق",        icon: ShieldCheck },
-  { id: "streams",       label: "البث المباشر",   icon: Radio },
+  { id: "overview",       label: "نظرة عامة",       icon: LayoutDashboard },
+  { id: "users",          label: "المستخدمون",      icon: Users },
+  { id: "auctions",       label: "المزادات",         icon: Gavel },
+  { id: "verifications",  label: "التوثيق",          icon: ShieldCheck },
+  { id: "subscriptions",  label: "الاشتراكات",       icon: Crown },
+  { id: "streams",        label: "البث المباشر",     icon: Radio },
 ];
 
 function AdminSidebar({
@@ -112,11 +122,197 @@ function AdminSidebar({
         </nav>
 
         {/* Footer */}
-        <div className="border-t border-slate-700/50 p-4">
+        <div className="border-t border-slate-700/50 p-4 space-y-2">
+          <BackToMainButton />
           <p className="text-center text-xs text-slate-600">الصفاة © {new Date().getFullYear()}</p>
         </div>
       </aside>
     </>
+  );
+}
+
+function BackToMainButton() {
+  const navigate = useNavigate();
+  return (
+    <button
+      onClick={() => navigate("/")}
+      className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-400 hover:bg-slate-700/40 hover:text-slate-200 cursor-pointer transition-colors"
+    >
+      <ChevronLeft className="h-4 w-4 shrink-0" />
+      العودة للمنصة
+    </button>
+  );
+}
+
+function SubscriptionsAdminSection() {
+  const subs = useQuery(api.subscriptions.getAllSubscriptions);
+  const approveSub = useMutation(api.subscriptions.approveSubscription);
+  const rejectSub = useMutation(api.subscriptions.rejectSubscription);
+
+  const handleApprove = async (id: Id<"subscriptions">) => {
+    try {
+      await approveSub({ subscriptionId: id });
+      toast.success("تم قبول الاشتراك");
+    } catch {
+      toast.error("فشل القبول");
+    }
+  };
+
+  const handleReject = async (id: Id<"subscriptions">) => {
+    try {
+      await rejectSub({ subscriptionId: id, reason: "لم يتم إثبات الدفع" });
+      toast.success("تم رفض الاشتراك");
+    } catch {
+      toast.error("فشل الرفض");
+    }
+  };
+
+  const pending = (subs ?? []).filter((s) => s.status === "pending");
+  const others = (subs ?? []).filter((s) => s.status !== "pending");
+
+  return (
+    <div className="space-y-5">
+      {/* Pending */}
+      <SectionCard title={`طلبات الاشتراك المعلقة (${pending.length})`}>
+        {!subs ? (
+          <div className="p-4 space-y-2">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="h-16 rounded-lg bg-slate-700/30 animate-pulse" />
+            ))}
+          </div>
+        ) : pending.length === 0 ? (
+          <div className="flex flex-col items-center py-10 gap-2 text-slate-500">
+            <CheckCircle2 className="h-8 w-8 opacity-30" />
+            <p className="text-sm">لا توجد طلبات معلقة</p>
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-700/30">
+            {pending.map((sub) => (
+              <SubscriptionRow
+                key={sub._id}
+                sub={sub}
+                onApprove={() => void handleApprove(sub._id)}
+                onReject={() => void handleReject(sub._id)}
+              />
+            ))}
+          </div>
+        )}
+      </SectionCard>
+
+      {/* All */}
+      <SectionCard title={`جميع الاشتراكات (${(subs ?? []).length})`}>
+        {!subs ? (
+          <div className="p-4 space-y-2">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="h-12 rounded-lg bg-slate-700/30 animate-pulse" />
+            ))}
+          </div>
+        ) : others.length === 0 ? (
+          <div className="py-8 text-center text-sm text-slate-500">لا توجد اشتراكات</div>
+        ) : (
+          <div className="divide-y divide-slate-700/30">
+            {others.map((sub) => (
+              <SubscriptionRow
+                key={sub._id}
+                sub={sub}
+                onApprove={() => void handleApprove(sub._id)}
+                onReject={() => void handleReject(sub._id)}
+              />
+            ))}
+          </div>
+        )}
+      </SectionCard>
+    </div>
+  );
+}
+
+import type { Id } from "@/convex/_generated/dataModel.js";
+
+type SubRowData = {
+  _id: Id<"subscriptions">;
+  userName: string;
+  userEmail?: string;
+  plan: "weekly" | "monthly";
+  price: number;
+  status: "pending" | "approved" | "rejected" | "expired";
+  submittedAt: string;
+  receiptStorageId?: string;
+  notes?: string;
+};
+
+function SubscriptionRow({
+  sub,
+  onApprove,
+  onReject,
+}: {
+  sub: SubRowData;
+  onApprove: () => void;
+  onReject: () => void;
+}) {
+  const receiptUrl = useQuery(
+    api.subscriptions.getReceiptUrl,
+    sub.receiptStorageId ? { storageId: sub.receiptStorageId } : "skip"
+  );
+
+  const statusMap: Record<string, { label: string; cls: string }> = {
+    pending:  { label: "معلق",   cls: "bg-amber-500/20 text-amber-300" },
+    approved: { label: "مقبول",  cls: "bg-emerald-500/20 text-emerald-300" },
+    rejected: { label: "مرفوض", cls: "bg-rose-500/20 text-rose-300" },
+    expired:  { label: "منتهي", cls: "bg-slate-700 text-slate-400" },
+  };
+  const st = statusMap[sub.status] ?? statusMap["pending"];
+
+  return (
+    <div className="flex flex-wrap items-center gap-3 px-5 py-3">
+      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-amber-400 text-sm font-bold">
+        {(sub.userName).charAt(0)}
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="text-sm font-medium text-slate-200">{sub.userName}</span>
+          <Badge className={cn("text-[10px] px-1.5 py-0 border-0", st.cls)}>{st.label}</Badge>
+          <Badge className="text-[10px] px-1.5 py-0 bg-slate-700/60 text-slate-300 border-0">
+            {sub.plan === "weekly" ? "أسبوعية" : "شهرية"} – {sub.price} ر.س
+          </Badge>
+        </div>
+        <div className="flex items-center gap-3 mt-0.5">
+          <span className="text-xs text-slate-500">{sub.userEmail ?? "—"}</span>
+          <span className="text-xs text-slate-600">
+            {new Date(sub.submittedAt).toLocaleDateString("ar-SA")}
+          </span>
+          {receiptUrl && (
+            <a
+              href={receiptUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs text-sky-400 hover:underline flex items-center gap-1"
+            >
+              <Receipt className="w-3 h-3" />
+              عرض الوصل
+            </a>
+          )}
+        </div>
+        {sub.notes && <p className="text-xs text-slate-500 mt-0.5">{sub.notes}</p>}
+      </div>
+      {sub.status === "pending" && (
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            onClick={onApprove}
+            className="flex items-center gap-1 rounded-lg bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-400 hover:bg-emerald-500/25 transition-colors cursor-pointer"
+          >
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            قبول
+          </button>
+          <button
+            onClick={onReject}
+            className="flex items-center gap-1 rounded-lg bg-rose-500/15 px-3 py-1.5 text-xs font-medium text-rose-400 hover:bg-rose-500/25 transition-colors cursor-pointer"
+          >
+            <XCircle className="h-3.5 w-3.5" />
+            رفض
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -211,11 +407,12 @@ function AdminDashboardInner() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const sectionTitles: Record<Section, string> = {
-    overview:      "نظرة عامة على النظام",
-    users:         "إدارة المستخدمين",
-    auctions:      "إدارة المزادات",
-    verifications: "طلبات التوثيق",
-    streams:       "إدارة البث المباشر",
+    overview:       "نظرة عامة على النظام",
+    users:          "إدارة المستخدمين",
+    auctions:       "إدارة المزادات",
+    verifications:  "طلبات التوثيق",
+    streams:        "إدارة البث المباشر",
+    subscriptions:  "إدارة الاشتراكات المميزة",
   };
 
   return (
@@ -258,11 +455,12 @@ function AdminDashboardInner() {
 
         {/* Content */}
         <main className="flex-1 overflow-auto p-4 md:p-6">
-          {section === "overview"      && <OverviewSection />}
-          {section === "users"         && <UsersSection />}
-          {section === "auctions"      && <AuctionsSection />}
-          {section === "verifications" && <VerificationQueue />}
-          {section === "streams"       && (
+          {section === "overview"       && <OverviewSection />}
+          {section === "users"          && <UsersSection />}
+          {section === "auctions"       && <AuctionsSection />}
+          {section === "verifications"  && <VerificationQueue />}
+          {section === "subscriptions"  && <SubscriptionsAdminSection />}
+          {section === "streams"        && (
             <SectionCard title="البث المباشر">
               <div className="flex flex-col items-center gap-2 py-12 text-slate-500">
                 <Radio className="h-10 w-10 opacity-30" />

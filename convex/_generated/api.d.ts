@@ -19,6 +19,7 @@ import type * as otp_mutations from "../otp/mutations.js";
 import type * as otp_queries from "../otp/queries.js";
 import type * as streamChat from "../streamChat.js";
 import type * as streams from "../streams.js";
+import type * as subscriptions from "../subscriptions.js";
 import type * as users from "../users.js";
 
 import type {
@@ -39,6 +40,7 @@ declare const fullApi: ApiFromModules<{
   "otp/queries": typeof otp_queries;
   streamChat: typeof streamChat;
   streams: typeof streams;
+  subscriptions: typeof subscriptions;
   users: typeof users;
 }>;
 
