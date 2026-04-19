@@ -99,9 +99,9 @@ export default function Navbar({ onMenuToggle }: NavbarProps) {
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48">
-          <DropdownMenuItem className="cursor-pointer">حسابي</DropdownMenuItem>
-          <DropdownMenuItem className="cursor-pointer">مزاداتي</DropdownMenuItem>
-          <DropdownMenuItem className="cursor-pointer">إعلاناتي</DropdownMenuItem>
+          <DropdownMenuItem className="cursor-pointer" onClick={() => navigate("/account")}>حسابي</DropdownMenuItem>
+          <DropdownMenuItem className="cursor-pointer" onClick={() => navigate("/account")}>مزاداتي</DropdownMenuItem>
+          <DropdownMenuItem className="cursor-pointer" onClick={() => navigate("/account")}>إعلاناتي</DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem className="cursor-pointer text-destructive">تسجيل الخروج</DropdownMenuItem>
         </DropdownMenuContent>

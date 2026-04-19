@@ -7,6 +7,7 @@ import LiveAuctionPage from "./pages/auction/page.tsx";
 import ClassifiedsPage from "./pages/classifieds/page.tsx";
 import AdDetailPage from "./pages/ad-detail/page.tsx";
 import PostAdPage from "./pages/post-ad/page.tsx";
+import AccountPage from "./pages/account/page.tsx";
 import NotFound from "./pages/NotFound.tsx";
 
 export default function App() {
@@ -21,6 +22,7 @@ export default function App() {
             <Route path="/classifieds" element={<ClassifiedsPage />} />
             <Route path="/ad/detail" element={<AdDetailPage />} />
             <Route path="/post-ad" element={<PostAdPage />} />
+            <Route path="/account" element={<AccountPage />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>
