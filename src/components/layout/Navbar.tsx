@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Bell, ChevronDown, Menu, Plus, Search, Video, X, Sun, Moon } from "lucide-react";
+import { Bell, ChevronDown, Menu, Plus, Search, Video, X, Sun, Moon, LayoutDashboard } from "lucide-react";
 import { Button } from "@/components/ui/button.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import {
@@ -21,6 +21,8 @@ import { useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api.js";
 import { Authenticated } from "convex/react";
 import { useTheme } from "next-themes";
+import { useAuth } from "@/hooks/use-auth.ts";
+import { isAdminEmail } from "@/lib/admin-config.ts";
 
 type NavbarProps = {
   onMenuToggle: () => void;
@@ -60,8 +62,10 @@ export default function Navbar({ onMenuToggle }: NavbarProps) {
   const [searchOpen, setSearchOpen] = useState(false);
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
+  const { user } = useAuth();
 
   const isDark = theme === "dark";
+  const isAdmin = isAdminEmail(user?.profile.email);
 
   return (
     <header
@@ -127,6 +131,18 @@ export default function Navbar({ onMenuToggle }: NavbarProps) {
       <Authenticated>
         <NotificationBell />
       </Authenticated>
+
+      {/* Admin Dashboard button — only for admins */}
+      {isAdmin && (
+        <button
+          onClick={() => navigate("/admin")}
+          className="relative flex items-center gap-1.5 rounded-lg bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-400 hover:bg-amber-500/20 transition-colors cursor-pointer border border-amber-500/20"
+          title="لوحة الإدارة"
+        >
+          <LayoutDashboard size={14} />
+          <span className="hidden sm:inline">الإدارة</span>
+        </button>
+      )}
 
       {/* Dark/Light mode toggle */}
       <button

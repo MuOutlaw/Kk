@@ -7,6 +7,8 @@ import { RecentUsers } from "./_components/RecentUsers.tsx";
 import { SignInButton } from "@/components/ui/signin.tsx";
 import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { cn } from "@/lib/utils";
+import { isAdminEmail } from "@/lib/admin-config.ts";
+import { useAuth } from "@/hooks/use-auth.ts";
 import {
   LayoutDashboard,
   Users,
@@ -18,6 +20,7 @@ import {
   Menu,
   X,
   RefreshCw,
+  ShieldOff,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useQuery } from "convex/react";
@@ -274,6 +277,9 @@ function AdminDashboardInner() {
 }
 
 export default function AdminDashboardPage() {
+  const { user, isLoading } = useAuth();
+  const isAdmin = isAdminEmail(user?.profile.email);
+
   return (
     <>
       <AuthLoading>
@@ -291,7 +297,22 @@ export default function AdminDashboardPage() {
         </div>
       </Unauthenticated>
       <Authenticated>
-        <AdminDashboardInner />
+        {isLoading ? (
+          <div className="flex min-h-screen items-center justify-center bg-[#060f1e]">
+            <Skeleton className="h-12 w-48" />
+          </div>
+        ) : !isAdmin ? (
+          <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[#060f1e]" dir="rtl">
+            <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-rose-500/15">
+              <ShieldOff className="h-7 w-7 text-rose-400" />
+            </div>
+            <p className="text-lg font-semibold text-slate-200">غير مصرح بالوصول</p>
+            <p className="text-sm text-slate-500">هذه الصفحة مخصصة لمديري المنصة فقط</p>
+            <a href="/" className="mt-2 text-sm text-sky-400 hover:underline cursor-pointer">العودة للرئيسية</a>
+          </div>
+        ) : (
+          <AdminDashboardInner />
+        )}
       </Authenticated>
     </>
   );
