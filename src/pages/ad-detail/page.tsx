@@ -232,6 +232,7 @@ function ImageGallery({ images }: { images: string[] }) {
 // ─── Seller Card ───────────────────────────────────────────────────────────────
 
 function SellerCard() {
+  const navigate = useNavigate();
   const [saved, setSaved] = useState(false);
 
   const handleCall = () => toast.success("جارٍ الاتصال بـ " + AD.seller.name);
@@ -346,8 +347,11 @@ function SellerCard() {
           ))}
         </div>
 
-        <button className="mt-3 w-full text-center text-xs text-primary hover:underline cursor-pointer">
-          عرض كل إعلانات البائع ({AD.seller.totalAds})
+        <button
+          className="mt-3 w-full text-center text-xs text-primary hover:underline cursor-pointer"
+          onClick={() => navigate("/seller")}
+        >
+          عرض ملف البائع وكل إعلاناته ({AD.seller.totalAds})
         </button>
       </div>
     </div>
