@@ -129,6 +129,38 @@ export default defineSchema({
     .index("by_user", ["userId"])
     .index("by_user_and_ad", ["userId", "adId"]),
 
+  conversations: defineTable({
+    participantIds: v.array(v.id("users")),
+    adId: v.optional(v.id("ads")),
+    adTitle: v.optional(v.string()),
+    adImage: v.optional(v.string()),
+    lastMessage: v.optional(v.string()),
+    lastMessageAt: v.optional(v.string()),
+    unreadCounts: v.record(v.string(), v.number()),
+  })
+    .index("by_participant", ["participantIds"])
+    .index("by_last_message", ["lastMessageAt"]),
+
+  messages: defineTable({
+    conversationId: v.id("conversations"),
+    senderId: v.id("users"),
+    text: v.string(),
+    status: v.union(v.literal("sent"), v.literal("delivered"), v.literal("read")),
+    createdAt: v.string(),
+  })
+    .index("by_conversation", ["conversationId"])
+    .index("by_conversation_created", ["conversationId", "createdAt"]),
+
+  streamMessages: defineTable({
+    streamId: v.id("liveStreams"),
+    senderId: v.id("users"),
+    senderName: v.string(),
+    text: v.string(),
+    createdAt: v.string(),
+  })
+    .index("by_stream", ["streamId"])
+    .index("by_stream_created", ["streamId", "createdAt"]),
+
   liveStreams: defineTable({
     hostId: v.id("users"),
     channelName: v.string(),

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -44,14 +44,6 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils.ts";
 import VerificationModal from "./VerificationModal.tsx";
 
-/* ─────────── Types ─────────── */
-interface ChatMessage {
-  id: string;
-  user: string;
-  text: string;
-  time: string;
-}
-
 const CATEGORIES = ["إبل", "أغنام", "ماعز", "أبقار", "خيول", "طيور", "أخرى"];
 
 /* ─────────── Main Page ─────────── */
@@ -92,13 +84,23 @@ function GoLiveInner() {
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("");
   const [description, setDescription] = useState("");
-  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([
-    { id: "1", user: "عبدالله", text: "مرحباً بالبث!", time: "الآن" },
-    { id: "2", user: "فهد", text: "اللهم بارك، كم سعر الناقة؟", time: "الآن" },
-  ]);
   const [chatInput, setChatInput] = useState("");
   const [viewCount] = useState(47);
   const [showVerifyModal, setShowVerifyModal] = useState(false);
+  const chatEndRef = useRef<HTMLDivElement>(null);
+
+  // Real-time stream chat from Convex
+  const streamMessages = useQuery(
+    api.streamChat.getStreamMessages,
+    streamId ? { streamId } : "skip"
+  );
+  const sendStreamMessage = useMutation(api.streamChat.sendStreamMessage);
+  const getOrCreateStream = useMutation(api.streamChat.getOrCreateStream);
+  const endStreamConvex = useMutation(api.streamChat.endStream);
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [streamMessages]);
 
   const isVerified = user?.isVerified === true && user?.verificationStatus === "verified";
   const isPending = user?.verificationStatus === "pending";
@@ -116,6 +118,8 @@ function GoLiveInner() {
       const result = await startStream({ title, category, description });
       setStreamId(result.streamId);
       await agora.joinAsHost(result.channelName);
+      // Register stream in streamChat table for real-time chat
+      await getOrCreateStream({ channelName: result.channelName, title, category });
       setPhase("live");
       toast.success("بدأ البث المباشر!");
     } catch (err) {
@@ -135,23 +139,22 @@ function GoLiveInner() {
     await agora.leave();
     if (streamId) {
       await endStreamMutation({ streamId });
+      await endStreamConvex({ streamId });
     }
     setPhase("setup");
     setStreamId(null);
     toast.success("انتهى البث المباشر");
   };
 
-  const sendChat = () => {
+  const sendChat = async () => {
     const text = chatInput.trim();
-    if (!text) return;
-    const msg: ChatMessage = {
-      id: Date.now().toString(),
-      user: "أنت",
-      text,
-      time: "الآن",
-    };
-    setChatMessages((prev) => [...prev, msg]);
+    if (!text || !streamId) return;
     setChatInput("");
+    try {
+      await sendStreamMessage({ streamId, text });
+    } catch {
+      toast.error("فشل إرسال الرسالة");
+    }
   };
 
   if (user === undefined) {
@@ -372,21 +375,27 @@ function GoLiveInner() {
               <div className="flex items-center gap-2 px-3 py-2 border-b border-border shrink-0">
                 <MessageSquare className="w-4 h-4 text-primary" />
                 <span className="text-sm font-semibold text-foreground">تعليقات المشاهدين</span>
-                <span className="text-xs text-muted-foreground mr-auto">{chatMessages.length}</span>
+                <span className="text-xs text-muted-foreground mr-auto">{streamMessages?.length ?? 0}</span>
               </div>
 
               <div className="flex-1 overflow-y-auto px-3 py-2 space-y-2">
-                {chatMessages.map((msg) => (
+                {(!streamMessages || streamMessages.length === 0) && (
+                  <p className="text-xs text-muted-foreground text-center mt-4">لا توجد تعليقات بعد</p>
+                )}
+                {(streamMessages ?? []).map((msg) => (
                   <motion.div
-                    key={msg.id}
+                    key={msg._id}
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     className="text-sm"
                   >
-                    <span className="font-semibold text-primary">{msg.user}: </span>
+                    <span className={cn("font-semibold", msg.fromMe ? "text-amber-400" : "text-primary")}>
+                      {msg.fromMe ? "أنت" : msg.senderName}:{" "}
+                    </span>
                     <span className="text-foreground">{msg.text}</span>
                   </motion.div>
                 ))}
+                <div ref={chatEndRef} />
               </div>
 
               <div className="p-2 border-t border-border shrink-0">
@@ -394,12 +403,12 @@ function GoLiveInner() {
                   <Input
                     value={chatInput}
                     onChange={(e) => setChatInput(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && sendChat()}
+                    onKeyDown={(e) => e.key === "Enter" && void sendChat()}
                     placeholder="رد على المشاهدين..."
                     className="bg-background border-border text-xs h-8"
                     dir="rtl"
                   />
-                  <Button size="sm" className="h-8 w-8 p-0" onClick={sendChat}>
+                  <Button size="sm" className="h-8 w-8 p-0" onClick={() => void sendChat()}>
                     <Send className="w-3.5 h-3.5" />
                   </Button>
                 </div>
