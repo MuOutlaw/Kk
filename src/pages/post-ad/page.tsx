@@ -28,6 +28,10 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils.ts";
+import { useMutation } from "convex/react";
+import { api } from "@/convex/_generated/api.js";
+import { Authenticated, Unauthenticated } from "convex/react";
+import { SignInButton } from "@/components/ui/signin.tsx";
 
 /* ─────────────── Types ─────────────── */
 type AdType = "sale" | "auction" | "rent";
@@ -145,10 +149,27 @@ const PLACEHOLDER_IMAGES = [
 
 /* ─────────────── Main Component ─────────────── */
 export default function PostAdPage() {
+  return (
+    <>
+      <Unauthenticated>
+        <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-8" dir="rtl">
+          <p className="text-lg font-bold text-foreground">يجب تسجيل الدخول لنشر إعلان</p>
+          <SignInButton signInText="تسجيل الدخول" />
+        </div>
+      </Unauthenticated>
+      <Authenticated>
+        <PostAdForm />
+      </Authenticated>
+    </>
+  );
+}
+
+function PostAdForm() {
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
   const [form, setForm] = useState<FormData>(INITIAL);
   const [submitting, setSubmitting] = useState(false);
+  const createAd = useMutation(api.ads.create);
 
   const set = (field: keyof FormData, value: FormData[keyof FormData]) =>
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -201,10 +222,39 @@ export default function PostAdPage() {
       return;
     }
     setSubmitting(true);
-    await new Promise((r) => setTimeout(r, 1500));
-    setSubmitting(false);
-    toast.success("تم نشر إعلانك بنجاح!");
-    navigate("/classifieds");
+    try {
+      await createAd({
+        title: form.title,
+        description: form.description || undefined,
+        category: form.category,
+        subCategory: form.subCategory || undefined,
+        breed: form.breed || undefined,
+        age: form.age || undefined,
+        ageUnit: form.ageUnit || undefined,
+        weight: form.weight || undefined,
+        gender: form.gender,
+        quantity: Number(form.quantity),
+        healthCertified: form.healthCertified,
+        adType: form.adType,
+        price: form.price ? Number(form.price) : undefined,
+        negotiable: form.negotiable,
+        startingBid: form.startingBid ? Number(form.startingBid) : undefined,
+        auctionDuration: form.auctionDuration || undefined,
+        city: form.city,
+        district: form.district || undefined,
+        deliveryAvailable: form.deliveryAvailable,
+        phone: form.phone,
+        whatsapp: form.whatsapp,
+        featured: form.featured,
+        images: form.images,
+      });
+      toast.success("تم نشر إعلانك بنجاح!");
+      navigate("/classifieds");
+    } catch {
+      toast.error("حدث خطأ أثناء نشر الإعلان");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (

@@ -84,6 +84,47 @@ export default defineSchema({
     .index("by_phone", ["phone"])
     .index("by_phone_context", ["phone", "context"]),
 
+  ads: defineTable({
+    sellerId: v.id("users"),
+    title: v.string(),
+    description: v.optional(v.string()),
+    category: v.string(),
+    subCategory: v.optional(v.string()),
+    breed: v.optional(v.string()),
+    age: v.optional(v.string()),
+    ageUnit: v.optional(v.string()),
+    weight: v.optional(v.string()),
+    gender: v.string(),
+    quantity: v.number(),
+    healthCertified: v.boolean(),
+    adType: v.union(v.literal("sale"), v.literal("auction"), v.literal("rent")),
+    price: v.optional(v.number()),
+    negotiable: v.optional(v.boolean()),
+    startingBid: v.optional(v.number()),
+    auctionDuration: v.optional(v.string()),
+    city: v.string(),
+    district: v.optional(v.string()),
+    deliveryAvailable: v.boolean(),
+    phone: v.string(),
+    whatsapp: v.boolean(),
+    featured: v.boolean(),
+    images: v.array(v.string()),
+    status: v.union(v.literal("active"), v.literal("pending"), v.literal("expired"), v.literal("sold")),
+    views: v.number(),
+    inquiries: v.number(),
+  })
+    .index("by_seller", ["sellerId"])
+    .index("by_category", ["category"])
+    .index("by_status", ["status"])
+    .index("by_city", ["city"]),
+
+  savedAds: defineTable({
+    userId: v.id("users"),
+    adId: v.id("ads"),
+  })
+    .index("by_user", ["userId"])
+    .index("by_user_and_ad", ["userId", "adId"]),
+
   liveStreams: defineTable({
     hostId: v.id("users"),
     channelName: v.string(),

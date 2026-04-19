@@ -23,6 +23,8 @@ import { Authenticated } from "convex/react";
 import { useTheme } from "next-themes";
 import { useAuth } from "@/hooks/use-auth.ts";
 import { isAdminEmail } from "@/lib/admin-config.ts";
+import { Unauthenticated, AuthLoading } from "convex/react";
+import { SignInButton } from "@/components/ui/signin.tsx";
 
 type NavbarProps = {
   onMenuToggle: () => void;
@@ -156,24 +158,39 @@ export default function Navbar({ onMenuToggle }: NavbarProps) {
         {isDark ? <Sun size={17} /> : <Moon size={17} />}
       </button>
 
-      {/* User Dropdown */}
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button className="flex items-center gap-1.5 cursor-pointer">
-            <div className="w-7 h-7 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-xs font-bold">
-              م
-            </div>
-            <ChevronDown size={13} className="text-muted-foreground hidden sm:block" />
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-48">
-          <DropdownMenuItem className="cursor-pointer" onClick={() => navigate("/account")}>حسابي</DropdownMenuItem>
-          <DropdownMenuItem className="cursor-pointer" onClick={() => navigate("/account")}>مزاداتي</DropdownMenuItem>
-          <DropdownMenuItem className="cursor-pointer" onClick={() => navigate("/account")}>إعلاناتي</DropdownMenuItem>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem className="cursor-pointer text-destructive" onClick={() => { removeUser(); }}>تسجيل الخروج</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      {/* Sign in button for unauthenticated users */}
+      <Unauthenticated>
+        <SignInButton
+          signInText="دخول"
+          size="sm"
+          className="h-8 text-xs gap-1.5 cursor-pointer"
+          showIcon={false}
+        />
+      </Unauthenticated>
+      <AuthLoading>
+        <div className="w-16 h-8 rounded-md bg-muted animate-pulse" />
+      </AuthLoading>
+
+      {/* User Dropdown — only for authenticated users */}
+      <Authenticated>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button className="flex items-center gap-1.5 cursor-pointer">
+              <div className="w-7 h-7 rounded-full bg-primary flex items-center justify-center text-primary-foreground text-xs font-bold">
+                {user?.profile.name?.charAt(0) ?? "م"}
+              </div>
+              <ChevronDown size={13} className="text-muted-foreground hidden sm:block" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuItem className="cursor-pointer" onClick={() => navigate("/account")}>حسابي</DropdownMenuItem>
+            <DropdownMenuItem className="cursor-pointer" onClick={() => navigate("/account")}>مزاداتي</DropdownMenuItem>
+            <DropdownMenuItem className="cursor-pointer" onClick={() => navigate("/account")}>إعلاناتي</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="cursor-pointer text-destructive" onClick={() => { removeUser(); }}>تسجيل الخروج</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </Authenticated>
 
       {/* Mobile search bar overlay */}
       {searchOpen && (

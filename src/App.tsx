@@ -15,6 +15,7 @@ import GoLivePage from "./pages/live/go-live.tsx";
 import OtpPage from "./pages/otp/page.tsx";
 import AdminDashboardPage from "./pages/admin/page.tsx";
 import NotFound from "./pages/NotFound.tsx";
+import LoginPage from "./pages/login/page.tsx";
 
 export default function App() {
   return (
@@ -36,6 +37,7 @@ export default function App() {
             <Route path="/otp" element={<OtpPage />} />
           </Route>
           <Route path="/admin" element={<AdminDashboardPage />} />
+          <Route path="/login" element={<LoginPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
