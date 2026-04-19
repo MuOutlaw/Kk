@@ -22,6 +22,25 @@ export default defineSchema({
     .index("by_token", ["tokenIdentifier"])
     .index("by_verification_status", ["verificationStatus"]),
 
+  notifications: defineTable({
+    userId: v.id("users"),
+    type: v.union(
+      v.literal("bid"),
+      v.literal("auction_won"),
+      v.literal("auction_ended"),
+      v.literal("new_message"),
+      v.literal("verification"),
+      v.literal("system")
+    ),
+    title: v.string(),
+    body: v.string(),
+    isRead: v.boolean(),
+    link: v.optional(v.string()),
+    createdAt: v.string(),
+  })
+    .index("by_user", ["userId"])
+    .index("by_user_and_read", ["userId", "isRead"]),
+
   liveStreams: defineTable({
     hostId: v.id("users"),
     channelName: v.string(),
