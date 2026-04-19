@@ -10,12 +10,50 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.tsx";
-import { Badge } from "@/components/ui/badge.tsx";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover.tsx";
 import AlSafatLogo from "@/components/layout/AlSafatLogo.tsx";
+import NotificationsPanel from "@/components/layout/NotificationsPanel.tsx";
+import { useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api.js";
+import { Authenticated } from "convex/react";
 
 type NavbarProps = {
   onMenuToggle: () => void;
 };
+
+function NotificationBell() {
+  const [open, setOpen] = useState(false);
+  const unreadCount = useQuery(api.notifications.unreadCount, {});
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          className="relative text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+          aria-label="الإشعارات"
+        >
+          <Bell size={18} />
+          {(unreadCount ?? 0) > 0 && (
+            <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-0.5 bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center leading-none">
+              {unreadCount! > 99 ? "99+" : unreadCount}
+            </span>
+          )}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="end"
+        sideOffset={8}
+        className="w-[340px] p-0 max-h-[480px] flex flex-col overflow-hidden"
+      >
+        <NotificationsPanel onClose={() => setOpen(false)} />
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 export default function Navbar({ onMenuToggle }: NavbarProps) {
   const [searchOpen, setSearchOpen] = useState(false);
@@ -82,14 +120,15 @@ export default function Navbar({ onMenuToggle }: NavbarProps) {
         </Button>
       </div>
 
-      {/* Notifications */}
-      <button
-        className="relative text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-        onClick={() => navigate("/messages")}
-      >
-        <Bell size={18} />
-        <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-red-500 rounded-full" />
-      </button>
+      {/* Notifications — only when authenticated */}
+      <Authenticated>
+        <NotificationBell />
+      </Authenticated>
+
+      {/* Fallback bell for unauthenticated */}
+      <div className="authenticated-hidden">
+        {/* handled by Authenticated above */}
+      </div>
 
       {/* User Dropdown */}
       <DropdownMenu>
