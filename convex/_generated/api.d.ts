@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as admin from "../admin.js";
 import type * as auctions from "../auctions.js";
 import type * as config from "../config.js";
 import type * as notifications from "../notifications.js";
@@ -24,6 +25,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  admin: typeof admin;
   auctions: typeof auctions;
   config: typeof config;
   notifications: typeof notifications;
