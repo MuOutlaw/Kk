@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Outlet } from "react-router-dom";
 import Navbar from "@/components/layout/Navbar.tsx";
 import Sidebar from "@/components/layout/Sidebar.tsx";
+import { ErrorBoundary } from "@/components/error-boundary.tsx";
 
 export default function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -19,7 +20,9 @@ export default function AppLayout() {
           <Sidebar isOpen={sidebarOpen} onClose={() => setSidebarOpen(false)} />
         </div>
         <main className="flex-1 overflow-y-auto" dir="rtl">
-          <Outlet />
+          <ErrorBoundary>
+            <Outlet />
+          </ErrorBoundary>
         </main>
       </div>
     </div>
