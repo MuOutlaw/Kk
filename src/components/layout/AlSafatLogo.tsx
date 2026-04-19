@@ -16,10 +16,10 @@ export default function AlSafatLogo() {
         <span className="text-foreground font-bold text-base">
           سوق الصفاة
         </span>
-        <span className="text-primary text-[9px] font-semibold tracking-wider">
-          بيع وشراء الماشية المباشر
-        </span>
+        
+
+        
       </div>
-    </div>
-  );
+    </div>);
+
 }
