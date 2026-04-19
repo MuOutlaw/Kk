@@ -13,10 +13,15 @@ export function LocalVideoPlayer({
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!track || !ref.current) return;
-    track.play(ref.current);
+    const el = ref.current;
+    if (!track || !el) return;
+    track.play(el);
     return () => {
-      track.stop();
+      try {
+        track.stop();
+      } catch {
+        // Agora may have already removed DOM nodes; safe to ignore
+      }
     };
   }, [track]);
 
@@ -42,7 +47,11 @@ export function RemoteVideoPlayer({
     if (!user.videoTrack || !ref.current) return;
     user.videoTrack.play(ref.current);
     return () => {
-      user.videoTrack?.stop();
+      try {
+        user.videoTrack?.stop();
+      } catch {
+        // Agora may have already removed DOM nodes; safe to ignore
+      }
     };
   }, [user.videoTrack]);
 
@@ -51,7 +60,11 @@ export function RemoteVideoPlayer({
     if (!user.audioTrack) return;
     user.audioTrack.play();
     return () => {
-      user.audioTrack?.stop();
+      try {
+        user.audioTrack?.stop();
+      } catch {
+        // Safe to ignore
+      }
     };
   }, [user.audioTrack]);
 
