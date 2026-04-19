@@ -65,7 +65,8 @@ export default function Navbar({ onMenuToggle }: NavbarProps) {
   const { user } = useAuth();
 
   const isDark = theme === "dark";
-  const isAdmin = isAdminEmail(user?.profile.email);
+  // Only show admin button when user is fully loaded AND email is in the allowed list
+  const isAdmin = !!user && isAdminEmail(user.profile.email);
 
   return (
     <header
@@ -132,17 +133,19 @@ export default function Navbar({ onMenuToggle }: NavbarProps) {
         <NotificationBell />
       </Authenticated>
 
-      {/* Admin Dashboard button — only for admins */}
-      {isAdmin && (
-        <button
-          onClick={() => navigate("/admin")}
-          className="relative flex items-center gap-1.5 rounded-lg bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-400 hover:bg-amber-500/20 transition-colors cursor-pointer border border-amber-500/20"
-          title="لوحة الإدارة"
-        >
-          <LayoutDashboard size={14} />
-          <span className="hidden sm:inline">الإدارة</span>
-        </button>
-      )}
+      {/* Admin Dashboard button — only for authorized admins */}
+      <Authenticated>
+        {isAdmin && (
+          <button
+            onClick={() => navigate("/admin")}
+            className="relative flex items-center gap-1.5 rounded-lg bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-400 hover:bg-amber-500/20 transition-colors cursor-pointer border border-amber-500/20"
+            title="لوحة الإدارة"
+          >
+            <LayoutDashboard size={14} />
+            <span className="hidden sm:inline">الإدارة</span>
+          </button>
+        )}
+      </Authenticated>
 
       {/* Dark/Light mode toggle */}
       <button
