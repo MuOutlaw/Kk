@@ -75,7 +75,7 @@ export default function Navbar({ onMenuToggle }: NavbarProps) {
         <Button
           size="sm"
           className="gap-1.5 text-xs h-8 cursor-pointer"
-          onClick={() => navigate("/classifieds")}
+          onClick={() => navigate("/post-ad")}
         >
           <Plus size={13} />
           <span>نشر إعلان</span>
