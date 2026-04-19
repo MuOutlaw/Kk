@@ -8,22 +8,18 @@ export default function AlSafatLogo() {
           fill="oklch(0.2 0.06 240)"
           stroke="oklch(0.72 0.18 152)"
           strokeWidth="1.5" />
-        
         <path
           d="M15 6L7 9.5V17C7 21.418 10.582 25.686 15 27.5C19.418 25.686 23 21.418 23 17V9.5L15 6Z"
           fill="oklch(0.15 0.04 240)" />
-        
-        {/* Stylized camel silhouette inside shield */}
-        
       </svg>
       <div className="flex flex-col leading-none">
-        <span className="text-foreground font-bold text-base tracking-wide" style={{ fontFamily: "Rajdhani, sans-serif" }}>
-          AlSafat
+        <span className="text-foreground font-bold text-base">
+          سوق الصفاة
         </span>
-        <span className="text-primary text-[9px] font-semibold tracking-widest uppercase">
-          الصفات
+        <span className="text-primary text-[9px] font-semibold tracking-wider">
+          بيع وشراء الماشية المباشر
         </span>
       </div>
-    </div>);
-
+    </div>
+  );
 }

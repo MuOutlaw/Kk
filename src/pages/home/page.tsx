@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
 import { Eye, Flame, MapPin, Clock, BadgeCheck, TrendingUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge.tsx";
-import { Button } from "@/components/ui/button.tsx";
+
 import { toast } from "sonner";
 
 // ─── Mock Data ────────────────────────────────────────────────────────────────
@@ -228,62 +228,117 @@ export default function HomePage() {
 
   return (
     <div className="min-h-full pb-10" dir="rtl">
-      {/* Hero Banner */}
+      {/* ── Hero Banner ── */}
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ duration: 0.6 }}
-        className="relative overflow-hidden mx-4 mt-4 rounded-xl"
+        transition={{ duration: 0.5 }}
+        className="relative overflow-hidden"
         style={{
-          background: "linear-gradient(135deg, oklch(0.2 0.08 240) 0%, oklch(0.15 0.06 240) 60%, oklch(0.18 0.1 152) 100%)",
-          minHeight: "140px",
+          background: "linear-gradient(160deg, oklch(0.13 0.05 240) 0%, oklch(0.10 0.04 250) 50%, oklch(0.14 0.08 155) 100%)",
         }}
       >
-        <div className="relative z-10 p-6 md:p-8 flex items-center justify-between">
-          <div>
-            <motion.h1
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.2, duration: 0.5 }}
-              className="text-2xl md:text-3xl font-bold text-foreground mb-1"
-            >
-              منصة الصفات للمزادات
-            </motion.h1>
-            <motion.p
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.3, duration: 0.5 }}
-              className="text-muted-foreground text-sm md:text-base mb-4"
-            >
-              بيع وشراء الماشية المباشر — أغنام، إبل، وأكثر
-            </motion.p>
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4, duration: 0.4 }}
-              className="flex gap-2 flex-wrap"
-            >
-              <Button
-                size="sm"
-                className="gap-1.5 bg-red-600 hover:bg-red-500 text-white border-0 cursor-pointer"
-                onClick={() => navigate("/auction/live")}
-              >
-                🔴 شاهد المزادات المباشرة
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                className="cursor-pointer"
-                onClick={() => navigate("/classifieds")}
-              >
-                تصفح الإعلانات
-              </Button>
-            </motion.div>
-          </div>
-          <div className="hidden md:block text-7xl opacity-30 select-none">🐪</div>
+        {/* Background decoration */}
+        <div className="absolute inset-0 pointer-events-none overflow-hidden">
+          <div className="absolute -top-20 -left-20 w-72 h-72 rounded-full opacity-10"
+            style={{ background: "radial-gradient(circle, oklch(0.72 0.18 152), transparent 70%)" }} />
+          <div className="absolute -bottom-10 right-10 w-56 h-56 rounded-full opacity-8"
+            style={{ background: "radial-gradient(circle, oklch(0.65 0.2 240), transparent 70%)" }} />
+          <div className="absolute top-4 right-4 text-[120px] opacity-5 select-none leading-none">🐪</div>
         </div>
-        {/* Decorative gradient line */}
-        <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-transparent via-primary to-transparent" />
+
+        <div className="relative z-10 px-4 pt-6 pb-5 max-w-3xl mx-auto">
+          {/* Title */}
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1, duration: 0.45 }}
+            className="mb-1"
+          >
+            <h1 className="text-3xl md:text-4xl font-extrabold text-foreground leading-tight">
+              سوق الصفاة
+            </h1>
+            <p className="text-primary text-sm md:text-base font-semibold mt-0.5">
+              بيع وشراء الماشية المباشر — أغنام، إبل، وأكثر
+            </p>
+          </motion.div>
+
+          <motion.p
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2, duration: 0.4 }}
+            className="text-muted-foreground text-xs md:text-sm mt-2 mb-5 max-w-md"
+          >
+            منصة المزادات الحية للماشية في المملكة العربية السعودية ودول الخليج
+          </motion.p>
+
+          {/* ── Action Buttons ── */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3, duration: 0.4 }}
+            className="flex flex-col sm:flex-row gap-3"
+          >
+            {/* Live Auction CTA — primary */}
+            <button
+              onClick={() => navigate("/auction/live")}
+              className="flex items-center justify-center gap-3 px-6 py-4 rounded-2xl cursor-pointer group transition-all duration-200 active:scale-95 text-right"
+              style={{ background: "linear-gradient(135deg, #dc2626, #b91c1c)" }}
+            >
+              <div className="flex flex-col items-start flex-1">
+                <span className="text-white font-extrabold text-base md:text-lg leading-tight">
+                  🔴 فتح مزاد مباشر
+                </span>
+                <span className="text-red-200 text-xs mt-0.5">ابدأ أو شاهد مزادات حية الآن</span>
+              </div>
+              <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center group-hover:bg-white/25 transition-colors">
+                <span className="text-2xl">🎙️</span>
+              </div>
+            </button>
+
+            {/* Post Ad CTA — secondary */}
+            <button
+              onClick={() => navigate("/post-ad")}
+              className="flex items-center justify-center gap-3 px-6 py-4 rounded-2xl cursor-pointer group transition-all duration-200 active:scale-95 text-right border"
+              style={{
+                background: "linear-gradient(135deg, oklch(0.18 0.08 240), oklch(0.14 0.06 240))",
+                borderColor: "oklch(0.72 0.18 152 / 0.4)",
+              }}
+            >
+              <div className="flex flex-col items-start flex-1">
+                <span className="text-foreground font-extrabold text-base md:text-lg leading-tight">
+                  ➕ إضافة إعلان
+                </span>
+                <span className="text-muted-foreground text-xs mt-0.5">أعلن عن مواشيك بسرعة وسهولة</span>
+              </div>
+              <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center group-hover:bg-primary/30 transition-colors">
+                <span className="text-2xl">📋</span>
+              </div>
+            </button>
+          </motion.div>
+
+          {/* Quick stats bar */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.5, duration: 0.4 }}
+            className="flex items-center gap-4 mt-5 pt-4 border-t border-border/30"
+          >
+            {[
+              { val: "٥+", label: "مزادات مباشرة" },
+              { val: "١٢٤٨", label: "إعلان نشط" },
+              { val: "٥٠٠+", label: "بائع موثق" },
+            ].map((s) => (
+              <div key={s.label} className="flex items-center gap-1.5">
+                <span className="text-primary font-extrabold text-sm">{s.val}</span>
+                <span className="text-muted-foreground text-[11px]">{s.label}</span>
+              </div>
+            ))}
+          </motion.div>
+        </div>
+
+        {/* Bottom gradient line */}
+        <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent" />
       </motion.div>
 
       {/* ── Section 1: Live Auctions ── */}
