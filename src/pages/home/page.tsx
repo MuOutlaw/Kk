@@ -8,127 +8,127 @@ import { toast } from "sonner";
 // ─── Mock Data ────────────────────────────────────────────────────────────────
 
 const liveAuctions = [
-  {
-    id: "1",
-    thumbnail: "https://images.unsplash.com/photo-1761299148204-8f04efdc92cd?w=400&q=80",
-    seller: "مزرعة الأمير",
-    livestockType: "أغنام نجدية",
-    currentBid: 4800,
-    viewers: 312,
-    badge: "مميز",
-  },
-  {
-    id: "2",
-    thumbnail: "https://images.unsplash.com/photo-1615380100633-c0bcc60b7686?w=400&q=80",
-    seller: "مزرعة الجنوب",
-    livestockType: "إبل مجاهيم",
-    currentBid: 18500,
-    viewers: 541,
-    badge: null,
-  },
-  {
-    id: "3",
-    thumbnail: "https://images.unsplash.com/photo-1635104849113-fe2659823775?w=400&q=80",
-    seller: "خالد العتيبي",
-    livestockType: "أغنام بربرية",
-    currentBid: 3200,
-    viewers: 187,
-    badge: null,
-  },
-  {
-    id: "4",
-    thumbnail: "https://images.unsplash.com/photo-1659870461071-9bf6852f3cdd?w=400&q=80",
-    seller: "مزرعة النخيل",
-    livestockType: "إبل وضح",
-    currentBid: 24000,
-    viewers: 720,
-    badge: "نادر",
-  },
-  {
-    id: "5",
-    thumbnail: "https://images.unsplash.com/photo-1744509112830-7c849d266075?w=400&q=80",
-    seller: "عبدالله القحطاني",
-    livestockType: "خراف عواسي",
-    currentBid: 5600,
-    viewers: 234,
-    badge: null,
-  },
-];
+{
+  id: "1",
+  thumbnail: "https://images.unsplash.com/photo-1761299148204-8f04efdc92cd?w=400&q=80",
+  seller: "مزرعة الأمير",
+  livestockType: "أغنام نجدية",
+  currentBid: 4800,
+  viewers: 312,
+  badge: "مميز"
+},
+{
+  id: "2",
+  thumbnail: "https://images.unsplash.com/photo-1615380100633-c0bcc60b7686?w=400&q=80",
+  seller: "مزرعة الجنوب",
+  livestockType: "إبل مجاهيم",
+  currentBid: 18500,
+  viewers: 541,
+  badge: null
+},
+{
+  id: "3",
+  thumbnail: "https://images.unsplash.com/photo-1635104849113-fe2659823775?w=400&q=80",
+  seller: "خالد العتيبي",
+  livestockType: "أغنام بربرية",
+  currentBid: 3200,
+  viewers: 187,
+  badge: null
+},
+{
+  id: "4",
+  thumbnail: "https://images.unsplash.com/photo-1659870461071-9bf6852f3cdd?w=400&q=80",
+  seller: "مزرعة النخيل",
+  livestockType: "إبل وضح",
+  currentBid: 24000,
+  viewers: 720,
+  badge: "نادر"
+},
+{
+  id: "5",
+  thumbnail: "https://images.unsplash.com/photo-1744509112830-7c849d266075?w=400&q=80",
+  seller: "عبدالله القحطاني",
+  livestockType: "خراف عواسي",
+  currentBid: 5600,
+  viewers: 234,
+  badge: null
+}];
+
 
 const categories = [
-  { icon: "🐑", label: "الأغنام", count: 1248, href: "?cat=sheep", color: "from-emerald-900/40 to-emerald-800/20" },
-  { icon: "🐪", label: "الإبل", count: 634, href: "?cat=camels", color: "from-amber-900/40 to-amber-800/20" },
-  { icon: "⭐", label: "السلالات النادرة", count: 89, href: "?cat=rare", color: "from-purple-900/40 to-purple-800/20" },
-  { icon: "🌾", label: "الأعلاف", count: 456, href: "?cat=feed", color: "from-yellow-900/40 to-yellow-800/20" },
-  { icon: "🚚", label: "الخدمات", count: 213, href: "?cat=services", color: "from-blue-900/40 to-blue-800/20" },
-];
+{ icon: "🐑", label: "الأغنام", count: 1248, href: "?cat=sheep", color: "from-emerald-900/40 to-emerald-800/20" },
+{ icon: "🐪", label: "الإبل", count: 634, href: "?cat=camels", color: "from-amber-900/40 to-amber-800/20" },
+{ icon: "⭐", label: "السلالات النادرة", count: 89, href: "?cat=rare", color: "from-purple-900/40 to-purple-800/20" },
+{ icon: "🌾", label: "الأعلاف", count: 456, href: "?cat=feed", color: "from-yellow-900/40 to-yellow-800/20" },
+{ icon: "🚚", label: "الخدمات", count: 213, href: "?cat=services", color: "from-blue-900/40 to-blue-800/20" }];
+
 
 const featuredAds = [
-  {
-    id: "a1",
-    image: "https://images.unsplash.com/photo-1761299147258-13a7a140c06c?w=400&q=80",
-    title: "10 رؤوس أغنام نجدية أصيلة",
-    price: 15000,
-    city: "الرياض",
-    time: "منذ ساعتين",
-    verified: true,
-    featured: true,
-  },
-  {
-    id: "a2",
-    image: "https://images.unsplash.com/photo-1615380098674-d28bf1a87cd3?w=400&q=80",
-    title: "ناقة مجهيم للبيع عمر 3 سنوات",
-    price: 22000,
-    city: "جدة",
-    time: "منذ 5 ساعات",
-    verified: true,
-    featured: false,
-  },
-  {
-    id: "a3",
-    image: "https://images.unsplash.com/photo-1635094545846-6c9daf98ec16?w=400&q=80",
-    title: "قطيع أغنام بربرية 20 رأس",
-    price: 28000,
-    city: "الطائف",
-    time: "منذ يوم",
-    verified: false,
-    featured: true,
-  },
-  {
-    id: "a4",
-    image: "https://images.unsplash.com/photo-1659870461039-50668b2a58c8?w=400&q=80",
-    title: "إبل للإيجار لمناسبات وأفراح",
-    price: 500,
-    city: "مكة المكرمة",
-    time: "منذ 3 أيام",
-    verified: true,
-    featured: false,
-  },
-  {
-    id: "a5",
-    image: "https://images.unsplash.com/photo-1761299147141-ae8d8cf8a0dd?w=400&q=80",
-    title: "خروف شامي مميز للعيد",
-    price: 2800,
-    city: "الدمام",
-    time: "منذ ساعة",
-    verified: false,
-    featured: false,
-  },
-  {
-    id: "a6",
-    image: "https://images.unsplash.com/photo-1653985764997-b8f463b64356?w=400&q=80",
-    title: "تجمع إبل حمر نادرة للبيع",
-    price: 45000,
-    city: "القصيم",
-    time: "منذ 2 ساعات",
-    verified: true,
-    featured: true,
-  },
-];
+{
+  id: "a1",
+  image: "https://images.unsplash.com/photo-1761299147258-13a7a140c06c?w=400&q=80",
+  title: "10 رؤوس أغنام نجدية أصيلة",
+  price: 15000,
+  city: "الرياض",
+  time: "منذ ساعتين",
+  verified: true,
+  featured: true
+},
+{
+  id: "a2",
+  image: "https://images.unsplash.com/photo-1615380098674-d28bf1a87cd3?w=400&q=80",
+  title: "ناقة مجهيم للبيع عمر 3 سنوات",
+  price: 22000,
+  city: "جدة",
+  time: "منذ 5 ساعات",
+  verified: true,
+  featured: false
+},
+{
+  id: "a3",
+  image: "https://images.unsplash.com/photo-1635094545846-6c9daf98ec16?w=400&q=80",
+  title: "قطيع أغنام بربرية 20 رأس",
+  price: 28000,
+  city: "الطائف",
+  time: "منذ يوم",
+  verified: false,
+  featured: true
+},
+{
+  id: "a4",
+  image: "https://images.unsplash.com/photo-1659870461039-50668b2a58c8?w=400&q=80",
+  title: "إبل للإيجار لمناسبات وأفراح",
+  price: 500,
+  city: "مكة المكرمة",
+  time: "منذ 3 أيام",
+  verified: true,
+  featured: false
+},
+{
+  id: "a5",
+  image: "https://images.unsplash.com/photo-1761299147141-ae8d8cf8a0dd?w=400&q=80",
+  title: "خروف شامي مميز للعيد",
+  price: 2800,
+  city: "الدمام",
+  time: "منذ ساعة",
+  verified: false,
+  featured: false
+},
+{
+  id: "a6",
+  image: "https://images.unsplash.com/photo-1653985764997-b8f463b64356?w=400&q=80",
+  title: "تجمع إبل حمر نادرة للبيع",
+  price: 45000,
+  city: "القصيم",
+  time: "منذ 2 ساعات",
+  verified: true,
+  featured: true
+}];
+
 
 // ─── Sub-components ────────────────────────────────────────────────────────────
 
-function LiveAuctionCard({ auction, index }: { auction: typeof liveAuctions[0]; index: number }) {
+function LiveAuctionCard({ auction, index }: {auction: typeof liveAuctions[0];index: number;}) {
   const navigate = useNavigate();
   return (
     <motion.div
@@ -136,27 +136,27 @@ function LiveAuctionCard({ auction, index }: { auction: typeof liveAuctions[0]; 
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.07, duration: 0.4 }}
       onClick={() => navigate("/auction/live")}
-      className="flex-shrink-0 w-56 sm:w-64 cursor-pointer group"
-    >
+      className="flex-shrink-0 w-56 sm:w-64 cursor-pointer group">
+      
       <div className="relative rounded-lg overflow-hidden bg-card border border-border hover:border-primary/40 transition-all duration-200">
         {/* Thumbnail */}
         <div className="relative h-36 overflow-hidden">
           <img
             src={auction.thumbnail}
             alt={auction.livestockType}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-          />
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+          
           {/* Live badge */}
           <div className="absolute top-2 right-2 flex items-center gap-1 bg-red-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">
             <span className="w-1.5 h-1.5 bg-white rounded-full animate-pulse" />
             مباشر
           </div>
           {/* Special badge */}
-          {auction.badge && (
-            <div className="absolute top-2 left-2 bg-primary/90 text-primary-foreground text-[10px] font-bold px-2 py-0.5 rounded-full">
+          {auction.badge &&
+          <div className="absolute top-2 left-2 bg-primary/90 text-primary-foreground text-[10px] font-bold px-2 py-0.5 rounded-full">
               {auction.badge}
             </div>
-          )}
+          }
           {/* Viewer count */}
           <div className="absolute bottom-2 left-2 flex items-center gap-1 bg-black/60 text-white text-[10px] px-1.5 py-0.5 rounded-full">
             <Eye size={10} />
@@ -176,11 +176,11 @@ function LiveAuctionCard({ auction, index }: { auction: typeof liveAuctions[0]; 
           </div>
         </div>
       </div>
-    </motion.div>
-  );
+    </motion.div>);
+
 }
 
-function AdCard({ ad, index }: { ad: typeof featuredAds[0]; index: number }) {
+function AdCard({ ad, index }: {ad: typeof featuredAds[0];index: number;}) {
   const navigate = useNavigate();
   return (
     <motion.div
@@ -188,20 +188,20 @@ function AdCard({ ad, index }: { ad: typeof featuredAds[0]; index: number }) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: index * 0.06, duration: 0.4 }}
       onClick={() => navigate("/ad/detail")}
-      className="cursor-pointer group"
-    >
+      className="cursor-pointer group">
+      
       <div className="bg-card border border-border rounded-lg overflow-hidden hover:border-primary/30 transition-all duration-200 h-full flex flex-col">
         <div className="relative h-44 overflow-hidden">
           <img
             src={ad.image}
             alt={ad.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-          />
-          {ad.featured && (
-            <div className="absolute top-2 right-2 bg-amber-500 text-black text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
+            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+          
+          {ad.featured &&
+          <div className="absolute top-2 right-2 bg-amber-500 text-black text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
               <TrendingUp size={9} /> مميز
             </div>
-          )}
+          }
         </div>
         <div className="p-3 flex-1 flex flex-col gap-1.5">
           <div className="flex items-start gap-1.5">
@@ -217,8 +217,8 @@ function AdCard({ ad, index }: { ad: typeof featuredAds[0]; index: number }) {
           </div>
         </div>
       </div>
-    </motion.div>
-  );
+    </motion.div>);
+
 }
 
 // ─── Main Home Page ────────────────────────────────────────────────────────────
@@ -235,15 +235,15 @@ export default function HomePage() {
         transition={{ duration: 0.5 }}
         className="relative overflow-hidden"
         style={{
-          background: "linear-gradient(160deg, oklch(0.13 0.05 240) 0%, oklch(0.10 0.04 250) 50%, oklch(0.14 0.08 155) 100%)",
-        }}
-      >
+          background: "linear-gradient(160deg, oklch(0.13 0.05 240) 0%, oklch(0.10 0.04 250) 50%, oklch(0.14 0.08 155) 100%)"
+        }}>
+        
         {/* Background decoration */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden">
           <div className="absolute -top-20 -left-20 w-72 h-72 rounded-full opacity-10"
-            style={{ background: "radial-gradient(circle, oklch(0.72 0.18 152), transparent 70%)" }} />
+          style={{ background: "radial-gradient(circle, oklch(0.72 0.18 152), transparent 70%)" }} />
           <div className="absolute -bottom-10 right-10 w-56 h-56 rounded-full opacity-8"
-            style={{ background: "radial-gradient(circle, oklch(0.65 0.2 240), transparent 70%)" }} />
+          style={{ background: "radial-gradient(circle, oklch(0.65 0.2 240), transparent 70%)" }} />
           <div className="absolute top-4 right-4 text-[120px] opacity-5 select-none leading-none">🐪</div>
         </div>
 
@@ -253,8 +253,8 @@ export default function HomePage() {
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1, duration: 0.45 }}
-            className="mb-1"
-          >
+            className="mb-1">
+            
             <h1 className="text-3xl md:text-4xl font-extrabold text-foreground leading-tight">
               سوق الصفاة
             </h1>
@@ -267,8 +267,8 @@ export default function HomePage() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2, duration: 0.4 }}
-            className="text-muted-foreground text-xs md:text-sm mt-2 mb-5 max-w-md"
-          >
+            className="text-muted-foreground text-xs md:text-sm mt-2 mb-5 max-w-md">
+            
             منصة المزادات الحية للماشية في المملكة العربية السعودية ودول الخليج
           </motion.p>
 
@@ -277,14 +277,14 @@ export default function HomePage() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3, duration: 0.4 }}
-            className="flex flex-col sm:flex-row gap-3"
-          >
+            className="flex flex-col sm:flex-row gap-3">
+            
             {/* Live Auction CTA — primary */}
             <button
               onClick={() => navigate("/auction/live")}
               className="flex items-center justify-center gap-3 px-6 py-4 rounded-2xl cursor-pointer group transition-all duration-200 active:scale-95 text-right"
-              style={{ background: "linear-gradient(135deg, #dc2626, #b91c1c)" }}
-            >
+              style={{ background: "linear-gradient(135deg, #dc2626, #b91c1c)" }}>
+              
               <div className="flex flex-col items-start flex-1">
                 <span className="text-white font-extrabold text-base md:text-lg leading-tight">
                   🔴 فتح مزاد مباشر
@@ -302,9 +302,9 @@ export default function HomePage() {
               className="flex items-center justify-center gap-3 px-6 py-4 rounded-2xl cursor-pointer group transition-all duration-200 active:scale-95 text-right border"
               style={{
                 background: "linear-gradient(135deg, oklch(0.18 0.08 240), oklch(0.14 0.06 240))",
-                borderColor: "oklch(0.72 0.18 152 / 0.4)",
-              }}
-            >
+                borderColor: "oklch(0.72 0.18 152 / 0.4)"
+              }}>
+              
               <div className="flex flex-col items-start flex-1">
                 <span className="text-foreground font-extrabold text-base md:text-lg leading-tight">
                   ➕ إضافة إعلان
@@ -318,23 +318,23 @@ export default function HomePage() {
           </motion.div>
 
           {/* Quick stats bar */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.5, duration: 0.4 }}
-            className="flex items-center gap-4 mt-5 pt-4 border-t border-border/30"
-          >
-            {[
-              { val: "٥+", label: "مزادات مباشرة" },
-              { val: "١٢٤٨", label: "إعلان نشط" },
-              { val: "٥٠٠+", label: "بائع موثق" },
-            ].map((s) => (
-              <div key={s.label} className="flex items-center gap-1.5">
-                <span className="text-primary font-extrabold text-sm">{s.val}</span>
-                <span className="text-muted-foreground text-[11px]">{s.label}</span>
-              </div>
-            ))}
-          </motion.div>
+          
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+          
         </div>
 
         {/* Bottom gradient line */}
@@ -353,15 +353,15 @@ export default function HomePage() {
           </div>
           <button
             onClick={() => navigate("/auction/live")}
-            className="text-primary text-xs hover:underline cursor-pointer"
-          >
+            className="text-primary text-xs hover:underline cursor-pointer">
+            
             عرض الكل
           </button>
         </div>
         <div className="flex gap-3 overflow-x-auto pb-3 scrollbar-hide" style={{ scrollbarWidth: "none" }}>
-          {liveAuctions.map((a, i) => (
-            <LiveAuctionCard key={a.id} auction={a} index={i} />
-          ))}
+          {liveAuctions.map((a, i) =>
+          <LiveAuctionCard key={a.id} auction={a} index={i} />
+          )}
         </div>
       </section>
 
@@ -375,8 +375,8 @@ export default function HomePage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.05 }}
             onClick={() => navigate("/subscriptions")}
-            className="rounded-2xl p-5 flex flex-col gap-3 bg-gradient-to-br from-amber-900/40 to-amber-800/20 border border-amber-500/30 hover:border-amber-400/60 transition-all cursor-pointer group text-right"
-          >
+            className="rounded-2xl p-5 flex flex-col gap-3 bg-gradient-to-br from-amber-900/40 to-amber-800/20 border border-amber-500/30 hover:border-amber-400/60 transition-all cursor-pointer group text-right">
+            
             <div className="w-10 h-10 rounded-xl bg-amber-500/20 flex items-center justify-center">
               <span className="text-2xl">👑</span>
             </div>
@@ -395,8 +395,8 @@ export default function HomePage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
             onClick={() => toast.info("سداد رسوم المنصة — قريباً")}
-            className="rounded-2xl p-5 flex flex-col gap-3 bg-gradient-to-br from-sky-900/40 to-sky-800/20 border border-sky-500/20 hover:border-sky-400/40 transition-all cursor-pointer group text-right"
-          >
+            className="rounded-2xl p-5 flex flex-col gap-3 bg-gradient-to-br from-sky-900/40 to-sky-800/20 border border-sky-500/20 hover:border-sky-400/40 transition-all cursor-pointer group text-right">
+            
             <div className="w-10 h-10 rounded-xl bg-sky-500/20 flex items-center justify-center">
               <span className="text-2xl">💳</span>
             </div>
@@ -413,8 +413,8 @@ export default function HomePage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.15 }}
             onClick={() => navigate("/verify-nafaz")}
-            className="rounded-2xl p-5 flex flex-col gap-3 bg-gradient-to-br from-emerald-900/40 to-emerald-800/20 border border-emerald-500/20 hover:border-emerald-400/40 transition-all cursor-pointer group text-right"
-          >
+            className="rounded-2xl p-5 flex flex-col gap-3 bg-gradient-to-br from-emerald-900/40 to-emerald-800/20 border border-emerald-500/20 hover:border-emerald-400/40 transition-all cursor-pointer group text-right">
+            
             <div className="w-10 h-10 rounded-xl bg-emerald-500/20 flex items-center justify-center">
               <span className="text-2xl">🛡️</span>
             </div>
@@ -433,17 +433,17 @@ export default function HomePage() {
           <h2 className="text-base font-bold text-foreground">الإعلانات المميزة</h2>
           <button
             onClick={() => navigate("/classifieds")}
-            className="text-primary text-xs hover:underline cursor-pointer"
-          >
+            className="text-primary text-xs hover:underline cursor-pointer">
+            
             عرض الكل
           </button>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-3">
-          {featuredAds.map((ad, i) => (
-            <AdCard key={ad.id} ad={ad} index={i} />
-          ))}
+          {featuredAds.map((ad, i) =>
+          <AdCard key={ad.id} ad={ad} index={i} />
+          )}
         </div>
       </section>
-    </div>
-  );
+    </div>);
+
 }
