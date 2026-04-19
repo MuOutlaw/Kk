@@ -16,6 +16,7 @@ const navItems = [
   { label: "الأعلاف", labelEn: "Feed", icon: "🌾", href: "/classifieds?cat=feed" },
   { label: "الخدمات", labelEn: "Services", icon: "🚚", href: "/classifieds?cat=services" },
   { type: "divider" as const },
+  { label: "الرسائل", labelEn: "Messages", icon: "💬", href: "/messages" },
   { label: "المحفوظات", labelEn: "Saved Ads", icon: "❤️", href: "/saved" },
   { label: "حسابي", labelEn: "My Account", icon: "👤", href: "/account" },
 ];

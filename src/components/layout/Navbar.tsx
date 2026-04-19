@@ -83,7 +83,10 @@ export default function Navbar({ onMenuToggle }: NavbarProps) {
       </div>
 
       {/* Notifications */}
-      <button className="relative text-muted-foreground hover:text-foreground transition-colors cursor-pointer">
+      <button
+        className="relative text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+        onClick={() => navigate("/messages")}
+      >
         <Bell size={18} />
         <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-red-500 rounded-full" />
       </button>
