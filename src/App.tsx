@@ -6,6 +6,7 @@ import AuthCallback from "./pages/auth/Callback.tsx";
 import AppLayout from "./components/layout/AppLayout.tsx";
 import HomePage from "./pages/home/page.tsx";
 import LiveAuctionPage from "./pages/auction/page.tsx";
+import ClassifiedsPage from "./pages/classifieds/page.tsx";
 import NotFound from "./pages/NotFound.tsx";
 
 export default function App() {
@@ -17,7 +18,7 @@ export default function App() {
           <Route element={<AppLayout />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/auction/live" element={<LiveAuctionPage />} />
-            <Route path="/classifieds" element={<ClassifiedsPageLazy />} />
+            <Route path="/classifieds" element={<ClassifiedsPage />} />
             <Route path="/ad/detail" element={<AdDetailPageLazy />} />
           </Route>
           <Route path="*" element={<NotFound />} />
@@ -43,9 +44,6 @@ function ComingSoon({ title }: { title: string }) {
   );
 }
 
-function ClassifiedsPageLazy() {
-  return <ComingSoon title="صفحة الإعلانات" />;
-}
 function AdDetailPageLazy() {
   return <ComingSoon title="تفاصيل الإعلان" />;
 }
