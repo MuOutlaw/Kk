@@ -11,6 +11,9 @@
 import type * as auctions from "../auctions.js";
 import type * as config from "../config.js";
 import type * as notifications from "../notifications.js";
+import type * as otp_actions from "../otp/actions.js";
+import type * as otp_mutations from "../otp/mutations.js";
+import type * as otp_queries from "../otp/queries.js";
 import type * as streams from "../streams.js";
 import type * as users from "../users.js";
 
@@ -24,6 +27,9 @@ declare const fullApi: ApiFromModules<{
   auctions: typeof auctions;
   config: typeof config;
   notifications: typeof notifications;
+  "otp/actions": typeof otp_actions;
+  "otp/mutations": typeof otp_mutations;
+  "otp/queries": typeof otp_queries;
   streams: typeof streams;
   users: typeof users;
 }>;

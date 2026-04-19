@@ -72,6 +72,18 @@ export default defineSchema({
     .index("by_auction", ["auctionId"])
     .index("by_auction_amount", ["auctionId", "amount"]),
 
+  otpVerifications: defineTable({
+    phone: v.string(), // normalized international format
+    otpHash: v.string(), // bcrypt hashed OTP
+    context: v.union(v.literal("register"), v.literal("live_start")),
+    expiresAt: v.string(), // ISO timestamp, 60s validity
+    attempts: v.number(), // max 5
+    lastSentAt: v.string(), // for 30s resend cooldown
+    verified: v.boolean(),
+  })
+    .index("by_phone", ["phone"])
+    .index("by_phone_context", ["phone", "context"]),
+
   liveStreams: defineTable({
     hostId: v.id("users"),
     channelName: v.string(),

@@ -12,6 +12,7 @@ import SellerPage from "./pages/seller/page.tsx";
 import SavedPage from "./pages/saved/page.tsx";
 import MessagesPage from "./pages/messages/page.tsx";
 import GoLivePage from "./pages/live/go-live.tsx";
+import OtpPage from "./pages/otp/page.tsx";
 import NotFound from "./pages/NotFound.tsx";
 
 export default function App() {
@@ -31,6 +32,7 @@ export default function App() {
             <Route path="/saved" element={<SavedPage />} />
             <Route path="/messages" element={<MessagesPage />} />
             <Route path="/go-live" element={<GoLivePage />} />
+            <Route path="/otp" element={<OtpPage />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>
