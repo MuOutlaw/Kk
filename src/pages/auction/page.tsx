@@ -1,25 +1,24 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Volume2, VolumeX, Maximize2, Users, Clock, ChevronLeft,
-  MapPin, BadgeCheck, Flame, Send, ArrowRight, Star, ShieldCheck,
+  MapPin, BadgeCheck, Flame, Send, ArrowRight, Star, ShieldCheck, Gavel, Plus,
 } from "lucide-react";
 import { Button } from "@/components/ui/button.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Input } from "@/components/ui/input.tsx";
+import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { cn } from "@/lib/utils.ts";
+import { useQuery, useMutation } from "convex/react";
+import { api } from "@/convex/_generated/api.js";
+import { Authenticated, Unauthenticated, AuthLoading } from "convex/react";
+import { toast } from "sonner";
+import { ConvexError } from "convex/values";
+import type { Doc } from "@/convex/_generated/dataModel.d.ts";
+import { SignInButton } from "@/components/ui/signin.tsx";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
-
-type BidEntry = {
-  id: string;
-  user: string;
-  amount: number;
-  time: Date;
-  isHighest: boolean;
-  isNew?: boolean;
-};
 
 type ChatMessage = {
   id: string;
@@ -29,63 +28,24 @@ type ChatMessage = {
   isSelf?: boolean;
 };
 
-// ─── Mock Data ─────────────────────────────────────────────────────────────────
+// ─── Static simulation data ─────────────────────────────────────────────────
 
-const AUCTION_INFO = {
-  title: "أغنام نجدية أصيلة — 5 رؤوس",
-  seller: "مزرعة الأمير",
-  sellerVerified: true,
-  sellerRating: 4.9,
-  livestockType: "أغنام نجدية",
-  breed: "نجدية أصيلة",
-  age: "2-3 سنوات",
-  location: "الرياض، المملكة العربية السعودية",
-  description:
-    "5 رؤوس أغنام نجدية أصيلة بصحة ممتازة، تم تطعيمها وفحصها طبياً، مناسبة للتربية أو المناسبات. الأغنام من أصل معروف وسلالة نقية.",
-  startingBid: 3000,
-  minIncrement: 100,
-  endsAt: new Date(Date.now() + 23 * 60 * 1000 + 47 * 1000), // ~23 min from now
-  thumbnail: "https://images.unsplash.com/photo-1761299148204-8f04efdc92cd?w=800&q=80",
-  viewers: 312,
-};
-
-const INITIAL_BIDS: BidEntry[] = [
-  { id: "b5", user: "فيصل المطيري", amount: 4800, time: new Date(Date.now() - 30000), isHighest: true },
-  { id: "b4", user: "سعود القحطاني", amount: 4700, time: new Date(Date.now() - 75000), isHighest: false },
-  { id: "b3", user: "محمد العتيبي", amount: 4500, time: new Date(Date.now() - 120000), isHighest: false },
-  { id: "b2", user: "خالد الدوسري", amount: 4200, time: new Date(Date.now() - 200000), isHighest: false },
-  { id: "b1", user: "عبدالله الشمري", amount: 4000, time: new Date(Date.now() - 300000), isHighest: false },
-];
-
-const INITIAL_CHAT: ChatMessage[] = [
-  { id: "c1", user: "مشتري1", text: "ما هو عمر الأغنام؟", time: new Date(Date.now() - 180000) },
-  { id: "c2", user: "مزرعة الأمير", text: "عمرها بين سنتين و3 سنوات", time: new Date(Date.now() - 150000) },
-  { id: "c3", user: "مشتري2", text: "هل لديها شهادة صحية؟", time: new Date(Date.now() - 90000) },
-  { id: "c4", user: "مزرعة الأمير", text: "نعم، مفحوصة ومطعمة بالكامل ✅", time: new Date(Date.now() - 60000) },
-  { id: "c5", user: "فيصل المطيري", text: "🔥🔥🔥", time: new Date(Date.now() - 20000) },
-];
-
-const AUTO_BIDDERS = ["سعود القحطاني", "محمد العتيبي", "خالد الدوسري", "عبدالله الشمري", "راشد الحربي", "نايف العنزي"];
 const AUTO_CHAT_MSGS = [
-  "رائع! 🔥", "ما شاء الله", "سعر ممتاز", "هل يمكن الشحن للرياض؟", "جميل جداً 👍", "سوف أزايد أكثر!", "متابع المزاد 👀",
+  "رائع! 🔥", "ما شاء الله", "سعر ممتاز", "هل يمكن الشحن للرياض؟",
+  "جميل جداً 👍", "سوف أزايد أكثر!", "متابع المزاد 👀", "من أين السلالة؟",
 ];
-
-const RELATED_ADS = [
-  { id: "r1", image: "https://images.unsplash.com/photo-1635104849113-fe2659823775?w=300&q=80", title: "6 رؤوس أغنام بربرية", price: 9000, city: "الرياض" },
-  { id: "r2", image: "https://images.unsplash.com/photo-1761299147258-13a7a140c06c?w=300&q=80", title: "خروف شامي مميز", price: 2800, city: "جدة" },
-  { id: "r3", image: "https://images.unsplash.com/photo-1744509112830-7c849d266075?w=300&q=80", title: "10 خراف عواسي للبيع", price: 14000, city: "الطائف" },
-];
+const AUTO_CHATTERS = ["سعود", "محمد", "خالد", "عبدالله", "راشد", "نايف"];
 
 // ─── Countdown Timer ───────────────────────────────────────────────────────────
 
-function useCountdown(targetDate: Date) {
+function useCountdown(endsAt: string) {
   const calcRemaining = useCallback(() => {
-    const diff = Math.max(0, targetDate.getTime() - Date.now());
+    const diff = Math.max(0, new Date(endsAt).getTime() - Date.now());
     const hours = Math.floor(diff / 3600000);
     const minutes = Math.floor((diff % 3600000) / 60000);
     const seconds = Math.floor((diff % 60000) / 1000);
     return { hours, minutes, seconds, total: diff };
-  }, [targetDate]);
+  }, [endsAt]);
 
   const [remaining, setRemaining] = useState(calcRemaining);
 
@@ -97,12 +57,9 @@ function useCountdown(targetDate: Date) {
   return remaining;
 }
 
-// ─── Timer Display ─────────────────────────────────────────────────────────────
-
-function CountdownTimer({ endsAt }: { endsAt: Date }) {
+function CountdownTimer({ endsAt }: { endsAt: string }) {
   const { hours, minutes, seconds, total } = useCountdown(endsAt);
   const isUrgent = total < 5 * 60 * 1000;
-
   const pad = (n: number) => String(n).padStart(2, "0");
 
   return (
@@ -122,18 +79,13 @@ function CountdownTimer({ endsAt }: { endsAt: Date }) {
 
 // ─── Video Player ──────────────────────────────────────────────────────────────
 
-function VideoPlayer({ thumbnail, viewers }: { thumbnail: string; viewers: number }) {
+function VideoPlayer({ image, viewers }: { image: string; viewers: number }) {
   const [muted, setMuted] = useState(false);
 
   return (
     <div className="relative w-full aspect-video bg-black rounded-xl overflow-hidden group">
-      {/* Fake stream — static image with overlay */}
-      <img src={thumbnail} alt="Live stream" className="w-full h-full object-cover" />
-
-      {/* Dark gradient overlay */}
+      <img src={image} alt="مزاد مباشر" className="w-full h-full object-cover" />
       <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20" />
-
-      {/* Top bar */}
       <div className="absolute top-3 right-3 left-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1.5 bg-red-600 text-white text-xs font-bold px-2.5 py-1 rounded-full">
@@ -145,12 +97,7 @@ function VideoPlayer({ thumbnail, viewers }: { thumbnail: string; viewers: numbe
             {viewers.toLocaleString("ar-SA")}
           </div>
         </div>
-        <Badge className="bg-black/60 text-white border-0 text-xs backdrop-blur-sm">
-          مزرعة الأمير
-        </Badge>
       </div>
-
-      {/* Bottom controls */}
       <div className="absolute bottom-3 right-3 left-3 flex items-center justify-between opacity-0 group-hover:opacity-100 transition-opacity">
         <button
           onClick={() => setMuted((v) => !v)}
@@ -162,8 +109,6 @@ function VideoPlayer({ thumbnail, viewers }: { thumbnail: string; viewers: numbe
           <Maximize2 size={16} />
         </button>
       </div>
-
-      {/* Scanning lines effect */}
       <div
         className="absolute inset-0 pointer-events-none opacity-10"
         style={{
@@ -177,19 +122,21 @@ function VideoPlayer({ thumbnail, viewers }: { thumbnail: string; viewers: numbe
 
 // ─── Bid Feed ──────────────────────────────────────────────────────────────────
 
-function BidFeed({ bids }: { bids: BidEntry[] }) {
+type BidRow = { _id: string; bidderName: string; amount: number; createdAt: string };
+
+function BidFeed({ bids }: { bids: BidRow[] }) {
   return (
     <div className="space-y-1.5">
       <AnimatePresence initial={false}>
         {bids.map((bid, i) => (
           <motion.div
-            key={bid.id}
+            key={bid._id}
             initial={{ opacity: 0, x: -12, scale: 0.97 }}
             animate={{ opacity: 1, x: 0, scale: 1 }}
             transition={{ duration: 0.3 }}
             className={cn(
               "flex items-center justify-between p-2.5 rounded-lg text-sm border transition-all",
-              bid.isHighest
+              i === 0
                 ? "bg-primary/10 border-primary/30"
                 : i === 1
                   ? "bg-card border-border/60"
@@ -197,13 +144,13 @@ function BidFeed({ bids }: { bids: BidEntry[] }) {
             )}
           >
             <div className="flex items-center gap-2">
-              {bid.isHighest && <Flame size={13} className="text-primary flex-shrink-0" />}
-              {!bid.isHighest && <span className="text-muted-foreground text-xs w-4 text-center">{bids.indexOf(bid) + 1}</span>}
-              <span className={cn("font-medium", bid.isHighest ? "text-foreground" : "text-muted-foreground")}>
-                {bid.user}
+              {i === 0 && <Flame size={13} className="text-primary flex-shrink-0" />}
+              {i !== 0 && <span className="text-muted-foreground text-xs w-4 text-center">{i + 1}</span>}
+              <span className={cn("font-medium", i === 0 ? "text-foreground" : "text-muted-foreground")}>
+                {bid.bidderName}
               </span>
             </div>
-            <span className={cn("font-bold tabular-nums", bid.isHighest ? "text-primary text-base" : "text-foreground/80")}>
+            <span className={cn("font-bold tabular-nums", i === 0 ? "text-primary text-base" : "text-foreground/80")}>
               {bid.amount.toLocaleString("ar-SA")} ر.س
             </span>
           </motion.div>
@@ -232,7 +179,6 @@ function LiveChat({ messages, onSend }: { messages: ChatMessage[]; onSend: (text
 
   return (
     <div className="flex flex-col h-full">
-      {/* Messages */}
       <div className="flex-1 overflow-y-auto space-y-2 p-3 min-h-0" style={{ scrollbarWidth: "thin" }}>
         <AnimatePresence initial={false}>
           {messages.map((msg) => (
@@ -257,8 +203,6 @@ function LiveChat({ messages, onSend }: { messages: ChatMessage[]; onSend: (text
         </AnimatePresence>
         <div ref={bottomRef} />
       </div>
-
-      {/* Input */}
       <div className="p-2 border-t border-border flex gap-2">
         <Input
           value={input}
@@ -276,36 +220,33 @@ function LiveChat({ messages, onSend }: { messages: ChatMessage[]; onSend: (text
   );
 }
 
-// ─── Bid Panel (Sticky Bottom) ──────────────────────────────────────────────────
+// ─── Bid Panel ─────────────────────────────────────────────────────────────────
 
 function BidPanel({
-  currentBid,
-  minIncrement,
+  auction,
   onBid,
 }: {
-  currentBid: number;
-  minIncrement: number;
-  onBid: (amount: number) => void;
+  auction: Doc<"auctions">;
+  onBid: (amount: number) => Promise<void>;
 }) {
   const [customAmount, setCustomAmount] = useState("");
   const [placing, setPlacing] = useState(false);
-  const [lastBid, setLastBid] = useState<number | null>(null);
 
-  const quickAmounts = [minIncrement, minIncrement * 5, minIncrement * 10] as const;
+  const quickIncrements = [auction.minIncrement, auction.minIncrement * 5, auction.minIncrement * 10] as const;
 
-  const handleBid = (amount: number) => {
+  const handleBid = async (amount: number) => {
     setPlacing(true);
-    setLastBid(amount);
-    setTimeout(() => {
-      onBid(currentBid + amount);
+    try {
+      await onBid(amount);
+    } finally {
       setPlacing(false);
-    }, 500);
+    }
   };
 
-  const handleCustomBid = () => {
+  const handleCustomBid = async () => {
     const val = parseInt(customAmount.replace(/[^\d]/g, ""));
-    if (!isNaN(val) && val > currentBid) {
-      handleBid(val - currentBid);
+    if (!isNaN(val) && val > auction.currentBid) {
+      await handleBid(val);
       setCustomAmount("");
     }
   };
@@ -315,74 +256,56 @@ function BidPanel({
       className="sticky bottom-0 border-t border-border p-3 md:p-4 z-20"
       style={{ background: "oklch(0.14 0.035 240)" }}
     >
-      {/* Current Price */}
       <div className="flex items-center justify-between mb-3">
         <div>
           <p className="text-muted-foreground text-xs mb-0.5">أعلى مزايدة حالية</p>
           <motion.div
-            key={currentBid}
-            initial={{ scale: 1.1, color: "oklch(0.72 0.18 152)" }}
-            animate={{ scale: 1, color: "oklch(0.72 0.18 152)" }}
+            key={auction.currentBid}
+            initial={{ scale: 1.08 }}
+            animate={{ scale: 1 }}
             transition={{ duration: 0.4 }}
             className="text-3xl md:text-4xl font-extrabold text-primary tabular-nums"
           >
-            {currentBid.toLocaleString("ar-SA")} ر.س
+            {auction.currentBid.toLocaleString("ar-SA")} ر.س
           </motion.div>
         </div>
-        {lastBid && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            className="flex items-center gap-1 text-primary text-sm font-bold"
-          >
-            <Flame size={16} />
-            +{lastBid.toLocaleString("ar-SA")}
-          </motion.div>
-        )}
+        <div className="text-right text-xs text-muted-foreground">
+          <p>الحد الأدنى للزيادة</p>
+          <p className="font-semibold text-foreground">+{auction.minIncrement.toLocaleString("ar-SA")} ر.س</p>
+        </div>
       </div>
 
-      {/* Quick Bid Buttons + Main CTA */}
       <div className="flex gap-2 flex-wrap items-stretch">
-        {quickAmounts.map((amt) => (
+        {quickIncrements.map((inc) => (
           <Button
-            key={amt}
+            key={inc}
             variant="secondary"
             size="sm"
-            disabled={placing}
-            onClick={() => handleBid(amt)}
+            disabled={placing || auction.status !== "live"}
+            onClick={() => handleBid(auction.currentBid + inc)}
             className="flex-1 min-w-[70px] cursor-pointer font-bold text-sm h-10"
           >
-            +{amt.toLocaleString("ar-SA")}
+            +{inc.toLocaleString("ar-SA")}
           </Button>
         ))}
-
         <Button
           size="sm"
-          disabled={placing}
-          onClick={() => handleBid(minIncrement)}
+          disabled={placing || auction.status !== "live"}
+          onClick={() => handleBid(auction.currentBid + auction.minIncrement)}
           className={cn(
             "flex-[2] min-w-[140px] h-10 text-sm font-bold cursor-pointer transition-all",
             placing ? "scale-95 opacity-70" : "hover:scale-[1.02]"
           )}
         >
-          {placing ? (
-            <span className="animate-pulse">جارٍ المزايدة...</span>
-          ) : (
-            <>
-              <Flame size={15} />
-              زايد الآن
-            </>
-          )}
+          {placing ? <span className="animate-pulse">جارٍ المزايدة...</span> : <><Flame size={15} /> زايد الآن</>}
         </Button>
       </div>
 
-      {/* Custom bid input */}
       <div className="flex gap-2 mt-2">
         <Input
           value={customAmount}
           onChange={(e) => setCustomAmount(e.target.value)}
-          placeholder={`أدخل مبلغ مخصص (أكثر من ${currentBid.toLocaleString("ar-SA")})`}
+          placeholder={`مبلغ مخصص (أكثر من ${auction.currentBid.toLocaleString("ar-SA")})`}
           className="flex-1 h-8 text-xs bg-input border-border"
           dir="rtl"
           type="number"
@@ -392,6 +315,7 @@ function BidPanel({
           size="sm"
           className="h-8 text-xs cursor-pointer whitespace-nowrap"
           onClick={handleCustomBid}
+          disabled={placing}
         >
           تأكيد
         </Button>
@@ -400,161 +324,266 @@ function BidPanel({
   );
 }
 
-// ─── Main Page ─────────────────────────────────────────────────────────────────
+// ─── Auction List (landing) ────────────────────────────────────────────────────
 
-export default function LiveAuctionPage() {
-  const [bids, setBids] = useState<BidEntry[]>(INITIAL_BIDS);
-  const [chat, setChat] = useState<ChatMessage[]>(INITIAL_CHAT);
+function AuctionCard({ auction, onClick }: { auction: Doc<"auctions">; onClick: () => void }) {
+  const { hours, minutes, seconds, total } = useCountdown(auction.endsAt);
+  const isUrgent = total < 5 * 60 * 1000;
+  const pad = (n: number) => String(n).padStart(2, "0");
+
+  return (
+    <motion.div
+      whileHover={{ scale: 1.01 }}
+      onClick={onClick}
+      className="bg-card border border-border rounded-xl overflow-hidden cursor-pointer hover:border-primary/40 transition-colors"
+    >
+      <div className="relative aspect-video">
+        <img src={auction.images[0] ?? ""} alt={auction.title} className="w-full h-full object-cover" />
+        <div className="absolute top-2 right-2 flex gap-1.5">
+          <Badge className="bg-red-600 text-white border-0 text-xs gap-1">
+            <span className="w-1.5 h-1.5 bg-white rounded-full animate-pulse" />مباشر
+          </Badge>
+        </div>
+        <div className="absolute top-2 left-2 flex items-center gap-1 bg-black/60 text-white text-xs px-2 py-1 rounded-full backdrop-blur-sm">
+          <Users size={10} />{auction.viewerCount}
+        </div>
+      </div>
+      <div className="p-3">
+        <p className="font-semibold text-sm text-foreground line-clamp-2 mb-1">{auction.title}</p>
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-[10px] text-muted-foreground">أعلى مزايدة</p>
+            <p className="text-primary font-bold text-sm">{auction.currentBid.toLocaleString("ar-SA")} ر.س</p>
+          </div>
+          <div className={cn("text-right", isUrgent ? "text-red-400" : "text-muted-foreground")}>
+            <p className="text-[10px]">الوقت المتبقي</p>
+            <p className="font-mono font-bold text-xs">{pad(hours)}:{pad(minutes)}:{pad(seconds)}</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-1 mt-1.5 text-xs text-muted-foreground">
+          <MapPin size={10} className="text-primary" />{auction.location}
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+function AuctionListView({
+  onSelect,
+  onSeedDemo,
+}: {
+  onSelect: (id: string) => void;
+  onSeedDemo: () => void;
+}) {
+  const auctions = useQuery(api.auctions.list, { status: "live" });
+
+  if (auctions === undefined) {
+    return (
+      <div className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <Skeleton key={i} className="h-60 w-full rounded-xl" />
+        ))}
+      </div>
+    );
+  }
+
+  if (auctions.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-20 gap-4">
+        <Gavel size={48} className="text-muted-foreground/30" />
+        <p className="text-muted-foreground text-sm">لا توجد مزادات مباشرة حالياً</p>
+        <Authenticated>
+          <Button size="sm" className="cursor-pointer gap-2" onClick={onSeedDemo}>
+            <Plus size={14} />
+            إضافة مزادات تجريبية
+          </Button>
+        </Authenticated>
+        <Unauthenticated>
+          <SignInButton />
+        </Unauthenticated>
+      </div>
+    );
+  }
+
+  return (
+    <div className="p-4">
+      <div className="flex items-center justify-between mb-4">
+        <h1 className="text-lg font-bold">المزادات المباشرة</h1>
+        <Authenticated>
+          <Button size="sm" variant="secondary" className="cursor-pointer gap-1.5 text-xs" onClick={onSeedDemo}>
+            <Plus size={12} />
+            إضافة تجريبية
+          </Button>
+        </Authenticated>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {auctions.map((a) => (
+          <AuctionCard key={a._id} auction={a} onClick={() => onSelect(a._id)} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── Auction Detail View ──────────────────────────────────────────────────────
+
+function AuctionDetailView({ auctionId, onBack }: { auctionId: string; onBack: () => void }) {
   const [activeTab, setActiveTab] = useState<"bids" | "chat">("bids");
-  const currentBid = bids[0]?.amount ?? AUCTION_INFO.startingBid;
+  const [chat, setChat] = useState<ChatMessage[]>([
+    { id: "c1", user: "مشتري1", text: "ما هو عمر الحيوان؟", time: new Date(Date.now() - 180000) },
+    { id: "c2", user: "مشتري2", text: "هل لديه شهادة صحية؟", time: new Date(Date.now() - 90000) },
+  ]);
   const idCounter = useRef(100);
+  const placeBidMutation = useMutation(api.auctions.placeBid);
+  const seedDemoMutation = useMutation(api.auctions.seedDemo);
 
-  // Simulate live activity
+  const auction = useQuery(api.auctions.getWithSeller, {
+    auctionId: auctionId as Doc<"auctions">["_id"],
+  });
+  const bids = useQuery(api.auctions.getBids, {
+    auctionId: auctionId as Doc<"auctions">["_id"],
+  });
+
+  // Simulate chat activity
   useEffect(() => {
     const interval = setInterval(() => {
-      const roll = Math.random();
-
-      if (roll < 0.3) {
-        // New auto-bid
-        const bidder = AUTO_BIDDERS[Math.floor(Math.random() * AUTO_BIDDERS.length)];
-        const increment = [100, 200, 300, 500][Math.floor(Math.random() * 4)];
-        const newBid: BidEntry = {
-          id: `auto-${idCounter.current++}`,
-          user: bidder,
-          amount: bids[0].amount + increment,
-          time: new Date(),
-          isHighest: true,
-          isNew: true,
-        };
-        setBids((prev) =>
-          [newBid, ...prev.map((b) => ({ ...b, isHighest: false }))]
-            .slice(0, 8)
-        );
-      } else if (roll < 0.7) {
-        // New chat message
-        const sender = AUTO_BIDDERS[Math.floor(Math.random() * AUTO_BIDDERS.length)];
+      if (Math.random() < 0.5) {
+        const sender = AUTO_CHATTERS[Math.floor(Math.random() * AUTO_CHATTERS.length)];
         const text = AUTO_CHAT_MSGS[Math.floor(Math.random() * AUTO_CHAT_MSGS.length)];
-        const newMsg: ChatMessage = {
-          id: `auto-${idCounter.current++}`,
-          user: sender,
-          text,
-          time: new Date(),
-        };
-        setChat((prev) => [...prev, newMsg].slice(-30));
+        setChat((prev) => [
+          ...prev,
+          { id: `auto-${idCounter.current++}`, user: sender, text, time: new Date() },
+        ].slice(-30));
       }
-    }, 3500);
+    }, 4000);
     return () => clearInterval(interval);
-  }, [bids]);
+  }, []);
 
-  const handlePlaceBid = (amount: number) => {
-    const newBid: BidEntry = {
-      id: `my-${idCounter.current++}`,
-      user: "أنت",
-      amount,
-      time: new Date(),
-      isHighest: true,
-    };
-    setBids((prev) =>
-      [newBid, ...prev.map((b) => ({ ...b, isHighest: false }))].slice(0, 8)
-    );
-    const chatMsg: ChatMessage = {
-      id: `my-chat-${idCounter.current++}`,
-      user: "أنت",
-      text: `🔥 زايدت بـ ${amount.toLocaleString("ar-SA")} ر.س`,
-      time: new Date(),
-      isSelf: true,
-    };
-    setChat((prev) => [...prev, chatMsg].slice(-30));
+  const handlePlaceBid = async (amount: number) => {
+    try {
+      await placeBidMutation({ auctionId: auctionId as Doc<"auctions">["_id"], amount });
+      toast.success(`تمت المزايدة بـ ${amount.toLocaleString("ar-SA")} ر.س`);
+      setChat((prev) => [
+        ...prev,
+        {
+          id: `my-${idCounter.current++}`,
+          user: "أنت",
+          text: `🔥 زايدت بـ ${amount.toLocaleString("ar-SA")} ر.س`,
+          time: new Date(),
+          isSelf: true,
+        },
+      ].slice(-30));
+    } catch (error) {
+      if (error instanceof ConvexError) {
+        const data = error.data as { message: string };
+        toast.error(data.message);
+      } else {
+        toast.error("فشل تقديم العرض");
+      }
+    }
   };
 
   const handleSendChat = (text: string) => {
-    const msg: ChatMessage = {
-      id: `my-msg-${idCounter.current++}`,
-      user: "أنت",
-      text,
-      time: new Date(),
-      isSelf: true,
-    };
-    setChat((prev) => [...prev, msg].slice(-30));
+    setChat((prev) => [
+      ...prev,
+      { id: `my-msg-${idCounter.current++}`, user: "أنت", text, time: new Date(), isSelf: true },
+    ].slice(-30));
   };
 
+  if (auction === undefined || bids === undefined) {
+    return (
+      <div className="p-4 space-y-4">
+        <Skeleton className="h-8 w-48" />
+        <Skeleton className="h-64 w-full rounded-xl" />
+        <Skeleton className="h-32 w-full" />
+      </div>
+    );
+  }
+
+  if (!auction) {
+    return (
+      <div className="p-8 text-center text-muted-foreground">
+        <p>المزاد غير موجود</p>
+        <Button variant="secondary" size="sm" className="mt-4 cursor-pointer" onClick={onBack}>
+          العودة
+        </Button>
+      </div>
+    );
+  }
+
+  const bidRows: BidRow[] = bids.map((b) => ({
+    _id: b._id,
+    bidderName: b.bidderName,
+    amount: b.amount,
+    createdAt: b.createdAt,
+  }));
+
   return (
-    <div className="flex flex-col min-h-full" dir="rtl">
-      {/* ── Top Bar: Breadcrumb + Timer ── */}
+    <div className="flex flex-col min-h-full">
+      {/* Top bar */}
       <div
         className="flex items-center justify-between px-4 py-2.5 border-b border-border text-sm flex-shrink-0"
         style={{ background: "oklch(0.14 0.035 240)" }}
       >
         <div className="flex items-center gap-2 text-muted-foreground">
-          <Link to="/" className="hover:text-foreground transition-colors flex items-center gap-1 cursor-pointer">
+          <button onClick={onBack} className="hover:text-foreground transition-colors flex items-center gap-1 cursor-pointer">
             <ArrowRight size={14} />
-            الرئيسية
-          </Link>
+            المزادات
+          </button>
           <ChevronLeft size={12} />
           <span className="text-foreground font-medium truncate max-w-[140px] sm:max-w-xs">
-            {AUCTION_INFO.title}
+            {auction.title}
           </span>
         </div>
-        <CountdownTimer endsAt={AUCTION_INFO.endsAt} />
+        {auction.status === "live" && <CountdownTimer endsAt={auction.endsAt} />}
+        {auction.status === "ended" && (
+          <Badge variant="secondary" className="text-xs">انتهى المزاد</Badge>
+        )}
       </div>
 
-      {/* ── Main Content ── */}
-      {/* Desktop: 3-column, Mobile: stacked */}
+      {/* Main layout */}
       <div className="flex flex-col lg:flex-row flex-1 min-h-0 gap-0">
 
-        {/* ── LEFT COLUMN: Livestock Details — desktop only ── */}
-        <aside className="hidden lg:block lg:w-64 xl:w-72 border-b lg:border-b-0 lg:border-l border-border flex-shrink-0 overflow-y-auto">
+        {/* Left: Details (desktop) */}
+        <aside className="hidden lg:block lg:w-64 xl:w-72 border-l border-border flex-shrink-0 overflow-y-auto">
           <div className="p-4 space-y-4">
-            {/* Seller info */}
             <div className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border">
               <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center text-lg font-bold text-primary">
-                م
+                {(auction.sellerName ?? "ب")[0]}
               </div>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1">
-                  <span className="font-semibold text-sm text-foreground truncate">{AUCTION_INFO.seller}</span>
-                  {AUCTION_INFO.sellerVerified && (
-                    <ShieldCheck size={13} className="text-primary flex-shrink-0" />
-                  )}
+                  <span className="font-semibold text-sm text-foreground truncate">{auction.sellerName}</span>
+                  {auction.sellerVerified && <ShieldCheck size={13} className="text-primary flex-shrink-0" />}
                 </div>
-                <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <Star size={10} className="text-amber-400 fill-amber-400" />
-                  <span>{AUCTION_INFO.sellerRating}</span>
-                  <span>· بائع موثق</span>
-                </div>
+                <p className="text-xs text-muted-foreground">بائع موثق</p>
               </div>
             </div>
-
-            {/* Details grid */}
             <div>
               <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-2">تفاصيل الحيوان</h3>
               <div className="space-y-2">
                 {[
-                  { label: "النوع", value: AUCTION_INFO.livestockType },
-                  { label: "السلالة", value: AUCTION_INFO.breed },
-                  { label: "العمر", value: AUCTION_INFO.age },
-                ].map((item) => (
-                  <div key={item.label} className="flex justify-between items-center text-sm py-1.5 border-b border-border/50">
-                    <span className="text-muted-foreground">{item.label}</span>
-                    <span className="font-medium text-foreground">{item.value}</span>
+                  { label: "النوع", value: auction.animalType },
+                  auction.breed ? { label: "السلالة", value: auction.breed } : null,
+                  auction.age ? { label: "العمر", value: auction.age } : null,
+                ].filter(Boolean).map((item) => (
+                  <div key={item!.label} className="flex justify-between items-center text-sm py-1.5 border-b border-border/50">
+                    <span className="text-muted-foreground">{item!.label}</span>
+                    <span className="font-medium text-foreground">{item!.value}</span>
                   </div>
                 ))}
               </div>
             </div>
-
-            {/* Location */}
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <MapPin size={13} className="text-primary" />
-              <span>{AUCTION_INFO.location}</span>
+              <span>{auction.location}</span>
             </div>
-
-            {/* Description */}
-            <div>
-              <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1.5">الوصف</h3>
-              <p className="text-sm text-muted-foreground leading-relaxed">{AUCTION_INFO.description}</p>
-            </div>
-
-            {/* Badges */}
+            {auction.description && (
+              <div>
+                <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-1.5">الوصف</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">{auction.description}</p>
+              </div>
+            )}
             <div className="flex flex-wrap gap-2">
               <Badge variant="secondary" className="gap-1 text-xs"><BadgeCheck size={11} />مطعمة</Badge>
               <Badge variant="secondary" className="gap-1 text-xs"><ShieldCheck size={11} />مفحوصة</Badge>
@@ -563,58 +592,45 @@ export default function LiveAuctionPage() {
           </div>
         </aside>
 
-        {/* ── CENTER COLUMN: Video + Bid Panel ── */}
+        {/* Center: Video + BidPanel */}
         <div className="flex-1 flex flex-col min-w-0">
-          {/* Video */}
           <div className="p-3 md:p-4">
-            <VideoPlayer thumbnail={AUCTION_INFO.thumbnail} viewers={AUCTION_INFO.viewers} />
-            {/* Title below video */}
+            <VideoPlayer image={auction.images[0] ?? ""} viewers={auction.viewerCount} />
             <div className="mt-3 flex items-start justify-between gap-2">
-              <h1 className="text-base md:text-lg font-bold text-foreground leading-snug">
-                {AUCTION_INFO.title}
-              </h1>
-              <Badge className="bg-red-600/20 text-red-400 border-red-600/30 flex-shrink-0 text-xs">
-                مزاد مباشر
-              </Badge>
+              <h1 className="text-base md:text-lg font-bold text-foreground leading-snug">{auction.title}</h1>
+              <Badge className="bg-red-600/20 text-red-400 border-red-600/30 flex-shrink-0 text-xs">مزاد مباشر</Badge>
             </div>
           </div>
 
-          {/* Mobile: inline livestock details */}
+          {/* Mobile details */}
           <div className="lg:hidden px-3 pb-3 space-y-3">
-            {/* Seller */}
             <div className="flex items-center gap-3 p-3 rounded-xl bg-card border border-border">
-              <div className="w-9 h-9 rounded-full bg-primary/20 flex items-center justify-center text-base font-bold text-primary">م</div>
+              <div className="w-9 h-9 rounded-full bg-primary/20 flex items-center justify-center text-base font-bold text-primary">
+                {(auction.sellerName ?? "ب")[0]}
+              </div>
               <div>
                 <div className="flex items-center gap-1">
-                  <span className="font-semibold text-sm text-foreground">{AUCTION_INFO.seller}</span>
-                  {AUCTION_INFO.sellerVerified && <ShieldCheck size={13} className="text-primary" />}
+                  <span className="font-semibold text-sm">{auction.sellerName}</span>
+                  {auction.sellerVerified && <ShieldCheck size={13} className="text-primary" />}
                 </div>
-                <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <Star size={10} className="text-amber-400 fill-amber-400" />
-                  <span>{AUCTION_INFO.sellerRating} · بائع موثق</span>
-                </div>
+                <p className="text-xs text-muted-foreground">بائع موثق</p>
               </div>
             </div>
-            {/* Quick details */}
             <div className="grid grid-cols-3 gap-2">
               {[
-                { label: "النوع", value: AUCTION_INFO.livestockType },
-                { label: "السلالة", value: AUCTION_INFO.breed },
-                { label: "العمر", value: AUCTION_INFO.age },
+                { label: "النوع", value: auction.animalType },
+                { label: "السلالة", value: auction.breed ?? "—" },
+                { label: "العمر", value: auction.age ?? "—" },
               ].map((item) => (
                 <div key={item.label} className="bg-card border border-border rounded-lg p-2 text-center">
                   <p className="text-[10px] text-muted-foreground mb-0.5">{item.label}</p>
-                  <p className="text-xs font-semibold text-foreground">{item.value}</p>
+                  <p className="text-xs font-semibold">{item.value}</p>
                 </div>
               ))}
             </div>
-            <div className="flex items-center gap-2 text-xs text-muted-foreground">
-              <MapPin size={12} className="text-primary" />
-              <span>{AUCTION_INFO.location}</span>
-            </div>
           </div>
 
-          {/* Mobile: Tabs for Bids / Chat */}
+          {/* Mobile Tabs */}
           <div className="lg:hidden border-t border-border">
             <div className="flex">
               {(["bids", "chat"] as const).map((tab) => (
@@ -623,9 +639,7 @@ export default function LiveAuctionPage() {
                   onClick={() => setActiveTab(tab)}
                   className={cn(
                     "flex-1 py-2.5 text-sm font-semibold transition-colors cursor-pointer",
-                    activeTab === tab
-                      ? "text-primary border-b-2 border-primary"
-                      : "text-muted-foreground hover:text-foreground"
+                    activeTab === tab ? "text-primary border-b-2 border-primary" : "text-muted-foreground"
                   )}
                 >
                   {tab === "bids" ? "🔥 المزايدات" : "💬 الدردشة"}
@@ -635,7 +649,7 @@ export default function LiveAuctionPage() {
             <div className="h-64 overflow-hidden">
               {activeTab === "bids" ? (
                 <div className="p-3 h-full overflow-y-auto">
-                  <BidFeed bids={bids} />
+                  <BidFeed bids={bidRows} />
                 </div>
               ) : (
                 <LiveChat messages={chat} onSend={handleSendChat} />
@@ -643,17 +657,26 @@ export default function LiveAuctionPage() {
             </div>
           </div>
 
-          {/* Bid Panel */}
-          <BidPanel
-            currentBid={currentBid}
-            minIncrement={AUCTION_INFO.minIncrement}
-            onBid={handlePlaceBid}
-          />
+          {/* Bid panel — authenticated only */}
+          <Authenticated>
+            <BidPanel auction={auction} onBid={handlePlaceBid} />
+          </Authenticated>
+          <Unauthenticated>
+            <div className="sticky bottom-0 border-t border-border p-4 flex items-center justify-between gap-4"
+              style={{ background: "oklch(0.14 0.035 240)" }}>
+              <p className="text-sm text-muted-foreground">سجّل دخولك للمزايدة</p>
+              <SignInButton />
+            </div>
+          </Unauthenticated>
+          <AuthLoading>
+            <div className="sticky bottom-0 border-t border-border p-4">
+              <Skeleton className="h-12 w-full" />
+            </div>
+          </AuthLoading>
         </div>
 
-        {/* ── RIGHT COLUMN: Chat + Bids (desktop) ── */}
+        {/* Right: bids+chat (desktop) */}
         <aside className="hidden lg:flex lg:w-72 xl:w-80 flex-col border-r border-border flex-shrink-0">
-          {/* Tabs */}
           <div className="flex border-b border-border flex-shrink-0">
             {(["bids", "chat"] as const).map((tab) => (
               <button
@@ -661,32 +684,34 @@ export default function LiveAuctionPage() {
                 onClick={() => setActiveTab(tab)}
                 className={cn(
                   "flex-1 py-2.5 text-sm font-semibold transition-colors cursor-pointer",
-                  activeTab === tab
-                    ? "text-primary border-b-2 border-primary bg-primary/5"
-                    : "text-muted-foreground hover:text-foreground"
+                  activeTab === tab ? "text-primary border-b-2 border-primary bg-primary/5" : "text-muted-foreground hover:text-foreground"
                 )}
               >
                 {tab === "bids" ? "🔥 المزايدات" : "💬 الدردشة"}
               </button>
             ))}
           </div>
-
-          {/* Content */}
           <div className="flex-1 min-h-0 overflow-hidden flex flex-col">
             {activeTab === "bids" ? (
               <div className="flex-1 overflow-y-auto p-3">
-                {/* Highest bidder callout */}
-                <div className="mb-3 p-2.5 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-between">
-                  <div>
-                    <p className="text-[10px] text-muted-foreground">أعلى مزايد</p>
-                    <p className="text-sm font-bold text-foreground">{bids[0]?.user}</p>
+                {bidRows.length > 0 && (
+                  <div className="mb-3 p-2.5 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-between">
+                    <div>
+                      <p className="text-[10px] text-muted-foreground">أعلى مزايد</p>
+                      <p className="text-sm font-bold text-foreground">{bidRows[0]?.bidderName}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-[10px] text-muted-foreground">المبلغ</p>
+                      <p className="text-sm font-extrabold text-primary">
+                        {bidRows[0]?.amount.toLocaleString("ar-SA")} ر.س
+                      </p>
+                    </div>
                   </div>
-                  <div className="text-right">
-                    <p className="text-[10px] text-muted-foreground">المبلغ</p>
-                    <p className="text-sm font-extrabold text-primary">{bids[0]?.amount.toLocaleString("ar-SA")} ر.س</p>
-                  </div>
-                </div>
-                <BidFeed bids={bids} />
+                )}
+                {bidRows.length === 0 && (
+                  <p className="text-center text-muted-foreground text-xs py-8">لا توجد مزايدات بعد — كن الأول!</p>
+                )}
+                <BidFeed bids={bidRows} />
               </div>
             ) : (
               <LiveChat messages={chat} onSend={handleSendChat} />
@@ -694,38 +719,51 @@ export default function LiveAuctionPage() {
           </div>
         </aside>
       </div>
+    </div>
+  );
+}
 
-      {/* ── Related Ads ── */}
-      <section className="border-t border-border p-4">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-sm font-bold text-foreground">إعلانات مشابهة</h2>
-          <Link to="/classifieds" className="text-primary text-xs hover:underline cursor-pointer">
-            عرض الكل
-          </Link>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          {RELATED_ADS.map((ad) => (
-            <Link
-              key={ad.id}
-              to="/ad/detail"
-              className="flex gap-2.5 p-2 rounded-lg bg-card border border-border hover:border-primary/30 transition-all cursor-pointer group"
-            >
-              <img
-                src={ad.image}
-                alt={ad.title}
-                className="w-14 h-14 rounded-lg object-cover flex-shrink-0 group-hover:scale-105 transition-transform"
-              />
-              <div className="flex-1 min-w-0">
-                <p className="text-xs font-medium text-foreground line-clamp-2 leading-snug">{ad.title}</p>
-                <p className="text-primary text-xs font-bold mt-1">{ad.price.toLocaleString("ar-SA")} ر.س</p>
-                <p className="text-[10px] text-muted-foreground flex items-center gap-0.5 mt-0.5">
-                  <MapPin size={9} />{ad.city}
-                </p>
-              </div>
+// ─── Page Root ─────────────────────────────────────────────────────────────────
+
+export default function LiveAuctionPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const auctionId = searchParams.get("id");
+  const seedDemo = useMutation(api.auctions.seedDemo);
+
+  const handleSeedDemo = async () => {
+    try {
+      const result = await seedDemo();
+      toast.success(`تمت إضافة ${result.count} مزادات تجريبية`);
+    } catch {
+      toast.error("فشل الإضافة — تأكد من تسجيل الدخول");
+    }
+  };
+
+  if (auctionId) {
+    return (
+      <div dir="rtl" className="flex flex-col min-h-full">
+        <AuctionDetailView
+          auctionId={auctionId}
+          onBack={() => setSearchParams({})}
+        />
+        <section className="border-t border-border p-4">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-sm font-bold text-foreground">مزادات أخرى</h2>
+            <Link to="/classifieds" className="text-primary text-xs hover:underline cursor-pointer">
+              عرض الكل
             </Link>
-          ))}
-        </div>
-      </section>
+          </div>
+        </section>
+      </div>
+    );
+  }
+
+  return (
+    <div dir="rtl" className="flex flex-col min-h-full">
+      <AuctionListView
+        onSelect={(id) => setSearchParams({ id })}
+        onSeedDemo={handleSeedDemo}
+      />
     </div>
   );
 }

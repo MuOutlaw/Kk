@@ -41,6 +41,37 @@ export default defineSchema({
     .index("by_user", ["userId"])
     .index("by_user_and_read", ["userId", "isRead"]),
 
+  auctions: defineTable({
+    sellerId: v.id("users"),
+    title: v.string(),
+    description: v.optional(v.string()),
+    category: v.string(),
+    animalType: v.string(),
+    breed: v.optional(v.string()),
+    age: v.optional(v.string()),
+    location: v.string(),
+    images: v.array(v.string()),
+    startingBid: v.number(),
+    minIncrement: v.number(),
+    currentBid: v.number(),
+    highestBidderId: v.optional(v.id("users")),
+    status: v.union(v.literal("upcoming"), v.literal("live"), v.literal("ended")),
+    endsAt: v.string(),
+    viewerCount: v.number(),
+  })
+    .index("by_status", ["status"])
+    .index("by_seller", ["sellerId"])
+    .index("by_ends_at", ["endsAt"]),
+
+  bids: defineTable({
+    auctionId: v.id("auctions"),
+    bidderId: v.id("users"),
+    amount: v.number(),
+    createdAt: v.string(),
+  })
+    .index("by_auction", ["auctionId"])
+    .index("by_auction_amount", ["auctionId", "amount"]),
+
   liveStreams: defineTable({
     hostId: v.id("users"),
     channelName: v.string(),
