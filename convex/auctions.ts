@@ -254,3 +254,28 @@ export const seedDemo = mutation({
     return { count: demos.length };
   },
 });
+
+export const getMyBids = query({
+  args: {},
+  handler: async (ctx) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return [];
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_token", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier))
+      .unique();
+    if (!user) return [];
+
+    const bids = await ctx.db
+      .query("bids")
+      .withIndex("by_bidder", (q) => q.eq("bidderId", user._id))
+      .order("desc")
+      .take(30);
+
+    return Promise.all(bids.map(async (bid) => {
+      const auction = await ctx.db.get(bid.auctionId);
+      const isWinning = auction?.highestBidderId === user._id;
+      return { bid, auction, isWinning };
+    }));
+  },
+});

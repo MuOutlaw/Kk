@@ -6,6 +6,9 @@ export default defineSchema({
     tokenIdentifier: v.string(),
     name: v.optional(v.string()),
     email: v.optional(v.string()),
+    phone: v.optional(v.string()),
+    city: v.optional(v.string()),
+    bio: v.optional(v.string()),
     // Identity verification fields
     isVerified: v.optional(v.boolean()),
     nationalId: v.optional(v.string()), // hashed/masked stored value
@@ -70,6 +73,7 @@ export default defineSchema({
     createdAt: v.string(),
   })
     .index("by_auction", ["auctionId"])
+    .index("by_bidder", ["bidderId"])
     .index("by_auction_amount", ["auctionId", "amount"]),
 
   otpVerifications: defineTable({

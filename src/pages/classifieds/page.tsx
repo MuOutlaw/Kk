@@ -24,7 +24,10 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet.tsx";
 import { Slider } from "@/components/ui/slider.tsx";
+import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { cn } from "@/lib/utils.ts";
+import { useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api.js";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -389,6 +392,9 @@ export default function ClassifiedsPage() {
   const [filters, setFilters] = useState<FilterState>(DEFAULT_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
+  // Fetch real ads from Convex
+  const realAds = useQuery(api.ads.list, {});
+
   const handleCategoryChange = (cat: Category) => {
     setActiveCategory(cat);
     if (cat === "all") {
@@ -406,8 +412,30 @@ export default function ClassifiedsPage() {
     filters.priceRange[0] > 0 || filters.priceRange[1] < 100000,
   ].filter(Boolean).length;
 
+  // Merge real ads with static fallback ads, converting real ads to Ad type
+  const allAds = useMemo<Ad[]>(() => {
+    if (realAds === undefined) return ALL_ADS; // loading
+    if (realAds.length === 0) return ALL_ADS;  // no real ads yet, show demo
+    // Map real DB ads to the Ad shape
+    const mapped: Ad[] = realAds.map((a) => ({
+      id: a._id,
+      image: a.images[0] ?? "https://images.unsplash.com/photo-1516467508483-a7212febe31a?w=400&q=80",
+      title: a.title,
+      price: a.price ?? a.startingBid ?? 0,
+      priceUnit: a.adType === "rent" ? "ر.س/يوم" : "ر.س",
+      city: a.city,
+      region: a.city,
+      time: new Date(a._creationTime).toLocaleDateString("ar-SA"),
+      category: (a.category as Category) ?? "all",
+      verified: false,
+      featured: a.featured,
+      views: a.views,
+    }));
+    return mapped;
+  }, [realAds]);
+
   const filtered = useMemo(() => {
-    let result = ALL_ADS;
+    let result = allAds;
 
     if (activeCategory !== "all") {
       result = result.filter((a) => a.category === activeCategory);
@@ -435,7 +463,7 @@ export default function ClassifiedsPage() {
       case "popular": return [...result].sort((a, b) => b.views - a.views);
       default: return result;
     }
-  }, [activeCategory, search, filters, sort]);
+  }, [allAds, activeCategory, search, filters, sort]);
 
   return (
     <div className="min-h-full pb-8" dir="rtl">
