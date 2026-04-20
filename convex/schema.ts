@@ -120,7 +120,8 @@ export default defineSchema({
     .index("by_seller", ["sellerId"])
     .index("by_category", ["category"])
     .index("by_status", ["status"])
-    .index("by_city", ["city"]),
+    .index("by_city", ["city"])
+    .searchIndex("search_title", { searchField: "title", filterFields: ["category", "city", "status"] }),
 
   subscriptions: defineTable({
     userId: v.id("users"),

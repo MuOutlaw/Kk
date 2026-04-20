@@ -1,8 +1,9 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "motion/react";
-import { Eye, Flame, MapPin, Clock, BadgeCheck, TrendingUp } from "lucide-react";
+import { Eye, Flame, MapPin, Clock, BadgeCheck, TrendingUp, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge.tsx";
-
+import { Input } from "@/components/ui/input.tsx";
 import { toast } from "sonner";
 
 // ─── Mock Data ────────────────────────────────────────────────────────────────
@@ -225,6 +226,13 @@ function AdCard({ ad, index }: {ad: typeof featuredAds[0];index: number;}) {
 
 export default function HomePage() {
   const navigate = useNavigate();
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = searchQuery.trim();
+    navigate(q ? `/search?q=${encodeURIComponent(q)}` : "/search");
+  };
 
   return (
     <div className="min-h-full pb-10" dir="rtl">
@@ -316,6 +324,52 @@ export default function HomePage() {
                 <span className="text-2xl">📋</span>
               </div>
             </button>
+          </motion.div>
+
+          {/* ── Search Bar ── */}
+          <motion.form
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.4, duration: 0.4 }}
+            onSubmit={handleSearch}
+            className="flex gap-2 mt-4">
+            
+            <div className="relative flex-1">
+              <Search size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="ابحث عن أغنام، إبل، أعلاف..."
+                className="pr-9 h-10 bg-background/50 border-border/60 text-sm focus:border-primary/60"
+                dir="rtl"
+                onClick={() => navigate("/search")}
+                readOnly
+              />
+            </div>
+            <button
+              type="submit"
+              className="px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer transition-all active:scale-95"
+              style={{ background: "linear-gradient(135deg, oklch(0.72 0.18 152), oklch(0.62 0.2 152))", color: "black" }}>
+              بحث
+            </button>
+          </motion.form>
+
+          {/* Quick category shortcuts */}
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.5, duration: 0.35 }}
+            className="flex gap-2 mt-3 overflow-x-auto pb-1" style={{ scrollbarWidth: "none" }}>
+            
+            {categories.map((cat) => (
+              <button
+                key={cat.href}
+                onClick={() => navigate(`/search${cat.href}`)}
+                className="flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs border border-border/50 bg-background/30 text-foreground/80 hover:border-primary/50 hover:text-foreground transition-all cursor-pointer">
+                <span>{cat.icon}</span>
+                <span>{cat.label}</span>
+              </button>
+            ))}
           </motion.div>
 
           {/* Quick stats bar */}

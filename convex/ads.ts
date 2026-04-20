@@ -6,17 +6,31 @@ export const list = query({
     category: v.optional(v.string()),
     city: v.optional(v.string()),
     adType: v.optional(v.union(v.literal("sale"), v.literal("auction"), v.literal("rent"))),
+    priceMin: v.optional(v.number()),
+    priceMax: v.optional(v.number()),
+    featuredOnly: v.optional(v.boolean()),
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    let q = ctx.db.query("ads").withIndex("by_status", (q) => q.eq("status", "active"));
-    const ads = await q.order("desc").take(args.limit ?? 50);
+    const ads = await ctx.db.query("ads").withIndex("by_status", (q) => q.eq("status", "active")).order("desc").take(args.limit ?? 100);
 
-    // Filter client-side for additional params
     let filtered = ads;
     if (args.category) filtered = filtered.filter((a) => a.category === args.category);
     if (args.city) filtered = filtered.filter((a) => a.city === args.city);
     if (args.adType) filtered = filtered.filter((a) => a.adType === args.adType);
+    if (args.featuredOnly) filtered = filtered.filter((a) => a.featured);
+    if (args.priceMin !== undefined) {
+      filtered = filtered.filter((a) => {
+        const p = a.price ?? a.startingBid ?? 0;
+        return p >= (args.priceMin ?? 0);
+      });
+    }
+    if (args.priceMax !== undefined) {
+      filtered = filtered.filter((a) => {
+        const p = a.price ?? a.startingBid ?? 0;
+        return p <= (args.priceMax ?? Infinity);
+      });
+    }
 
     return await Promise.all(
       filtered.map(async (ad) => {
@@ -24,6 +38,29 @@ export const list = query({
         return { ...ad, sellerName: seller?.name ?? "بائع" };
       })
     );
+  },
+});
+
+export const search = query({
+  args: {
+    query: v.string(),
+    category: v.optional(v.string()),
+    city: v.optional(v.string()),
+    limit: v.optional(v.number()),
+  },
+  handler: async (ctx, args) => {
+    if (!args.query.trim()) return [];
+    let q = ctx.db.query("ads").withSearchIndex("search_title", (q) => {
+      let sq = q.search("title", args.query).eq("status", "active");
+      if (args.category) sq = sq.eq("category", args.category);
+      if (args.city) sq = sq.eq("city", args.city);
+      return sq;
+    });
+    const results = await q.take(args.limit ?? 30);
+    return Promise.all(results.map(async (ad) => {
+      const seller = await ctx.db.get(ad.sellerId);
+      return { ...ad, sellerName: seller?.name ?? "بائع" };
+    }));
   },
 });
 
