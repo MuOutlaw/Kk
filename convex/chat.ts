@@ -197,7 +197,23 @@ export const markAsRead = mutation({
   },
 });
 
-/* ── Delete conversation ── */
+/* ── Get total unread message count ── */
+export const totalUnreadCount = query({
+  args: {},
+  handler: async (ctx): Promise<number> => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return 0;
+    const me = await ctx.db
+      .query("users")
+      .withIndex("by_token", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier))
+      .unique();
+    if (!me) return 0;
+
+    const allConvs = await ctx.db.query("conversations").collect();
+    const myConvs = allConvs.filter((c) => c.participantIds.includes(me._id));
+    return myConvs.reduce((sum, c) => sum + (c.unreadCounts[me._id] ?? 0), 0);
+  },
+});
 export const deleteConversation = mutation({
   args: { conversationId: v.id("conversations") },
   handler: async (ctx, args): Promise<void> => {

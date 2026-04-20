@@ -237,7 +237,10 @@ function SellerCard() {
 
   const handleCall = () => window.location.href = `tel:${AD.seller.phone}`;
   const handleWhatsApp = () => window.open(`https://wa.me/${AD.seller.phone.replace(/\D/g, "")}`, "_blank");
-  const handleChat = () => navigate("/messages");
+  const handleChat = () => {
+    toast.info("سيتم فتح المحادثة مع البائع قريباً عند ربط الإعلانات بالحسابات الحقيقية");
+    navigate("/messages");
+  };
   const handleShare = () => {
     navigator.clipboard.writeText(window.location.href);
     toast.success("تم نسخ رابط الإعلان");

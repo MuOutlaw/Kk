@@ -1,5 +1,8 @@
 import { Link, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils.ts";
+import { useQuery } from "convex/react";
+import { api } from "@/convex/_generated/api.js";
+import { Authenticated } from "convex/react";
 
 type SidebarProps = {
   isOpen: boolean;
@@ -24,6 +27,7 @@ const navItems = [
 
 export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const location = useLocation();
+  const unreadMessages = useQuery(api.chat.totalUnreadCount, {}) ?? 0;
 
   return (
     <>
@@ -64,10 +68,17 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
                 )}
               >
                 <span className="text-base leading-none">{item.icon}</span>
-                <div className="flex flex-col">
+                <div className="flex flex-col flex-1 min-w-0">
                   <span className={cn("font-medium", item.color)}>{item.label}</span>
                   <span className="text-[10px] text-muted-foreground">{item.labelEn}</span>
                 </div>
+                {item.href === "/messages" && unreadMessages > 0 && (
+                  <Authenticated>
+                    <span className="ml-auto shrink-0 min-w-[18px] h-[18px] px-1 bg-primary text-primary-foreground text-[10px] font-bold rounded-full flex items-center justify-center leading-none">
+                      {unreadMessages > 99 ? "99+" : unreadMessages}
+                    </span>
+                  </Authenticated>
+                )}
               </Link>
             );
           })}

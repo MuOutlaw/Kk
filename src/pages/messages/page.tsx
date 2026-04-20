@@ -1,12 +1,11 @@
 import { useState, useRef, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
 import {
   Send,
   Search,
   ChevronLeft,
   MoreVertical,
-  Star,
   CheckCheck,
   Check,
   Smile,
@@ -17,6 +16,7 @@ import {
   ExternalLink,
   Circle,
   MessageSquare,
+  Plus,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -49,14 +49,29 @@ export default function MessagesPage() {
 }
 
 function MessagesInner() {
-  const [selectedId, setSelectedId] = useState<Id<"conversations"> | null>(null);
+  const [searchParams] = useSearchParams();
+  const initialConvId = searchParams.get("conv") as Id<"conversations"> | null;
+
+  const [selectedId, setSelectedId] = useState<Id<"conversations"> | null>(initialConvId);
   const [search, setSearch] = useState("");
-  const [showChat, setShowChat] = useState(false);
+  const [showChat, setShowChat] = useState(!!initialConvId);
   const [mutedIds, setMutedIds] = useState<Set<string>>(new Set());
 
   const conversations = useQuery(api.chat.listConversations, {});
   const markAsRead = useMutation(api.chat.markAsRead);
   const deleteConv = useMutation(api.chat.deleteConversation);
+
+  // Auto-select conversation from URL param once data loads
+  useEffect(() => {
+    if (initialConvId && conversations !== undefined) {
+      const found = conversations.find((c) => c._id === initialConvId);
+      if (found) {
+        setSelectedId(found._id);
+        setShowChat(true);
+        markAsRead({ conversationId: found._id }).catch(console.error);
+      }
+    }
+  }, [initialConvId, conversations, markAsRead]);
 
   const filtered = (conversations ?? []).filter(
     (c) =>
@@ -116,6 +131,13 @@ function MessagesInner() {
                 </Badge>
               )}
             </h1>
+            <button
+              title="محادثة جديدة"
+              onClick={() => toast.info("أرسل رسالة من صفحة إعلان للبدء")}
+              className="w-8 h-8 rounded-full bg-primary/10 hover:bg-primary/20 flex items-center justify-center text-primary transition-colors cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+            </button>
           </div>
           <div className="relative">
             <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -138,8 +160,13 @@ function MessagesInner() {
             </div>
           ) : filtered.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-40 text-muted-foreground text-sm gap-2">
-              <Search className="w-8 h-8 opacity-20" />
-              لا توجد محادثات
+              <MessageSquare className="w-8 h-8 opacity-20" />
+              {search ? "لا توجد نتائج" : "لا توجد محادثات بعد"}
+              {!search && (
+                <p className="text-xs text-muted-foreground/70 max-w-[180px] text-center">
+                  ابدأ محادثة من صفحة أي إعلان
+                </p>
+              )}
             </div>
           ) : (
             filtered.map((conv) => (
@@ -150,7 +177,7 @@ function MessagesInner() {
                 isMuted={mutedIds.has(conv._id)}
                 onSelect={() => selectConversation(conv._id)}
                 onMute={() => toggleMute(conv._id)}
-                onDelete={() => handleDelete(conv._id)}
+                onDelete={() => void handleDelete(conv._id)}
               />
             ))
           )}
@@ -218,11 +245,14 @@ function ConversationRow({
         <div className="w-11 h-11 rounded-full bg-gradient-to-br from-primary/60 to-primary/20 flex items-center justify-center text-sm font-bold text-primary-foreground">
           {initials}
         </div>
+        {conv.unread > 0 && !isMuted && (
+          <span className="absolute -top-0.5 -left-0.5 w-3 h-3 bg-primary rounded-full border-2 border-card" />
+        )}
       </div>
 
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between gap-1">
-          <span className="font-semibold text-sm text-foreground truncate">
+          <span className={cn("text-sm truncate", conv.unread > 0 ? "font-bold text-foreground" : "font-semibold text-foreground")}>
             {conv.otherUser?.name ?? "مستخدم"}
             {isMuted && <BellOff className="inline w-3 h-3 mr-1 text-muted-foreground" />}
           </span>
@@ -231,7 +261,7 @@ function ConversationRow({
         {conv.adTitle && (
           <p className="text-[10px] text-primary/70 truncate">{conv.adTitle}</p>
         )}
-        <p className="text-xs text-muted-foreground truncate mt-0.5">
+        <p className={cn("text-xs truncate mt-0.5", conv.unread > 0 ? "text-foreground font-medium" : "text-muted-foreground")}>
           {conv.lastMessage ?? "ابدأ المحادثة..."}
         </p>
       </div>
@@ -258,7 +288,7 @@ function ConversationRow({
               initial={{ opacity: 0, scale: 0.9, y: -4 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9 }}
-              className="absolute left-2 top-10 z-20 bg-popover border border-border rounded-xl shadow-xl overflow-hidden w-40"
+              className="absolute left-2 top-10 z-20 bg-popover border border-border rounded-xl shadow-xl overflow-hidden w-44"
               onClick={(e) => e.stopPropagation()}
             >
               <button
@@ -273,7 +303,7 @@ function ConversationRow({
                 className="flex items-center gap-2 px-3 py-2.5 w-full text-sm text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
               >
                 <Trash2 className="w-4 h-4" />
-                حذف
+                حذف المحادثة
               </button>
             </motion.div>
           </>
@@ -297,6 +327,7 @@ function ChatPanel({
   const [input, setInput] = useState("");
   const [showQuickReplies, setShowQuickReplies] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const messages = useQuery(api.chat.getMessages, { conversationId });
   const sendMessageMut = useMutation(api.chat.sendMessage);
@@ -308,6 +339,7 @@ function ChatPanel({
     "هل يمكن التوصيل؟",
     "هل معه شهادة صحية؟",
     "متى يمكن المشاهدة؟",
+    "سأتواصل معك قريباً",
   ];
 
   useEffect(() => {
@@ -355,16 +387,10 @@ function ChatPanel({
         <div className="flex-1 min-w-0">
           <p className="font-semibold text-sm text-foreground">{otherName}</p>
           <p className="text-[10px] text-muted-foreground flex items-center gap-1">
-            <Circle className="w-2 h-2 fill-green-400 text-green-400" />متصل
+            <Circle className="w-2 h-2 fill-green-400 text-green-400" />
+            متصل الآن
           </p>
         </div>
-
-        <button
-          onClick={() => navigate("/seller")}
-          className="w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
-        >
-          <Star className="w-4 h-4" />
-        </button>
       </div>
 
       {/* Ad reference */}
@@ -387,24 +413,45 @@ function ChatPanel({
       {/* Messages */}
       <div className="flex-1 overflow-y-auto px-4 py-4 space-y-1">
         {messages === undefined ? (
-          <div className="space-y-2">
+          <div className="space-y-3">
             {Array.from({ length: 5 }).map((_, i) => (
-              <Skeleton key={i} className={cn("h-10 w-48 rounded-2xl", i % 2 === 0 ? "mr-auto" : "ml-auto")} />
+              <div key={i} className={cn("flex", i % 2 === 0 ? "justify-end" : "justify-start")}>
+                <Skeleton className="h-10 w-48 rounded-2xl" />
+              </div>
             ))}
           </div>
         ) : messages.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full text-muted-foreground text-sm gap-2">
-            <MessageSquare className="w-10 h-10 opacity-20" />
-            ابدأ المحادثة بإرسال رسالة
+          <div className="flex flex-col items-center justify-center h-full text-muted-foreground text-sm gap-3">
+            <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">
+              <MessageSquare className="w-7 h-7 text-primary/40" />
+            </div>
+            <div className="text-center">
+              <p className="font-medium text-foreground">ابدأ المحادثة</p>
+              <p className="text-xs text-muted-foreground mt-1">أرسل رسالتك الأولى لـ {otherName}</p>
+            </div>
+            <div className="flex flex-wrap gap-1.5 justify-center max-w-xs">
+              {QUICK_REPLIES.slice(0, 3).map((r) => (
+                <button
+                  key={r}
+                  onClick={() => { void sendMessageMut({ conversationId, text: r }); }}
+                  className="text-xs px-3 py-1.5 bg-primary/10 text-primary border border-primary/20 rounded-full hover:bg-primary/20 transition-colors cursor-pointer"
+                >
+                  {r}
+                </button>
+              ))}
+            </div>
           </div>
         ) : (
           messages.map((msg, i) => {
-            const showAvatar = i === 0 || messages[i - 1].fromMe !== msg.fromMe;
+            const prev = messages[i - 1];
+            const showAvatar = !prev || prev.fromMe !== msg.fromMe;
+            const showTime = !prev || (new Date(msg.createdAt).getTime() - new Date(prev.createdAt).getTime()) > 5 * 60 * 1000;
             return (
               <MessageBubble
                 key={msg._id}
                 msg={msg}
                 showAvatar={showAvatar && !msg.fromMe}
+                showTime={showTime}
                 convInitials={initials}
               />
             );
@@ -441,30 +488,29 @@ function ChatPanel({
       {/* Input */}
       <div className="px-4 py-3 border-t border-border bg-card shrink-0">
         <div className="flex items-end gap-2">
-          <div className="flex gap-1 pb-1">
-            <button
-              onClick={() => setShowQuickReplies((v) => !v)}
-              className={cn(
-                "w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer",
-                showQuickReplies ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              <Smile className="w-4 h-4" />
-            </button>
-          </div>
+          <button
+            onClick={() => setShowQuickReplies((v) => !v)}
+            className={cn(
+              "w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer shrink-0 mb-0.5",
+              showQuickReplies ? "bg-primary/15 text-primary" : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <Smile className="w-4 h-4" />
+          </button>
 
           <div className="flex-1 relative">
             <Input
+              ref={inputRef}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKey}
               placeholder="اكتب رسالة..."
-              className="bg-background border-border pr-3 pl-3 text-sm rounded-2xl"
+              className="bg-background border-border pr-3 pl-8 text-sm rounded-2xl"
               dir="rtl"
             />
             {input && (
               <button
-                onClick={() => setInput("")}
+                onClick={() => { setInput(""); inputRef.current?.focus(); }}
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
@@ -476,7 +522,7 @@ function ChatPanel({
             size="sm"
             disabled={!input.trim()}
             onClick={() => void handleSend()}
-            className="w-9 h-9 p-0 rounded-full bg-primary hover:bg-primary/90 shrink-0"
+            className="w-9 h-9 p-0 rounded-full bg-primary hover:bg-primary/90 shrink-0 cursor-pointer"
           >
             <Send className="w-4 h-4" />
           </Button>
@@ -496,61 +542,83 @@ type MsgItem = {
   senderName: string;
 };
 
-function MessageBubble({ msg, showAvatar, convInitials }: { msg: MsgItem; showAvatar: boolean; convInitials: string }) {
+function MessageBubble({
+  msg,
+  showAvatar,
+  showTime,
+  convInitials,
+}: {
+  msg: MsgItem;
+  showAvatar: boolean;
+  showTime: boolean;
+  convInitials: string;
+}) {
   const timeLabel = new Date(msg.createdAt).toLocaleTimeString("ar-SA", { hour: "2-digit", minute: "2-digit" });
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      className={cn("flex items-end gap-2 mb-1", msg.fromMe ? "flex-row-reverse" : "flex-row")}
-    >
-      {!msg.fromMe && (
-        <div className="w-6 shrink-0">
-          {showAvatar && (
-            <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center text-[10px] font-bold text-primary">
-              {convInitials}
-            </div>
-          )}
+    <div>
+      {showTime && (
+        <div className="text-center my-2">
+          <span className="text-[10px] text-muted-foreground bg-muted px-2.5 py-0.5 rounded-full">
+            {new Date(msg.createdAt).toLocaleDateString("ar-SA", { weekday: "long", hour: "2-digit", minute: "2-digit" })}
+          </span>
         </div>
       )}
-
-      <div
-        className={cn(
-          "max-w-[72%] px-3 py-2 rounded-2xl text-sm leading-relaxed",
-          msg.fromMe
-            ? "bg-primary text-primary-foreground rounded-tl-sm"
-            : "bg-card border border-border text-foreground rounded-tr-sm"
-        )}
+      <motion.div
+        initial={{ opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        className={cn("flex items-end gap-2 mb-1", msg.fromMe ? "flex-row-reverse" : "flex-row")}
       >
-        <span>{msg.text}</span>
-        <span className={cn("text-[10px] mr-2 opacity-60 inline-flex items-center gap-0.5", msg.fromMe ? "text-primary-foreground" : "text-muted-foreground")}>
-          {timeLabel}
-          {msg.fromMe && (
-            msg.status === "read" ? <CheckCheck className="w-3 h-3 text-blue-300" /> :
-            msg.status === "delivered" ? <CheckCheck className="w-3 h-3" /> :
-            <Check className="w-3 h-3" />
+        {!msg.fromMe && (
+          <div className="w-6 shrink-0">
+            {showAvatar && (
+              <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center text-[10px] font-bold text-primary">
+                {convInitials}
+              </div>
+            )}
+          </div>
+        )}
+
+        <div
+          className={cn(
+            "max-w-[72%] px-3 py-2 rounded-2xl text-sm leading-relaxed break-words",
+            msg.fromMe
+              ? "bg-primary text-primary-foreground rounded-tl-sm"
+              : "bg-card border border-border text-foreground rounded-tr-sm"
           )}
-        </span>
-      </div>
-    </motion.div>
+        >
+          <span>{msg.text}</span>
+          <span className={cn(
+            "text-[10px] mr-2 opacity-60 inline-flex items-center gap-0.5 float-left mt-0.5",
+            msg.fromMe ? "text-primary-foreground" : "text-muted-foreground"
+          )}>
+            {timeLabel}
+            {msg.fromMe && (
+              msg.status === "read" ? <CheckCheck className="w-3 h-3 text-blue-300" /> :
+              msg.status === "delivered" ? <CheckCheck className="w-3 h-3" /> :
+              <Check className="w-3 h-3" />
+            )}
+          </span>
+        </div>
+      </motion.div>
+    </div>
   );
 }
 
 /* ─────────── Empty State ─────────── */
 function EmptyChatState() {
   return (
-    <div className="flex-1 flex flex-col items-center justify-center text-center p-8">
+    <div className="flex-1 flex flex-col items-center justify-center text-center p-8" dir="rtl">
       <motion.div
         initial={{ scale: 0.8, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mb-4"
       >
-        <Send className="w-9 h-9 text-primary" />
+        <MessageSquare className="w-9 h-9 text-primary" />
       </motion.div>
-      <h3 className="text-lg font-bold text-foreground mb-1">اختر محادثة</h3>
+      <h3 className="text-lg font-bold text-foreground mb-1">رسائلك</h3>
       <p className="text-sm text-muted-foreground max-w-xs">
-        اختر إحدى المحادثات من القائمة على اليمين للبدء
+        اختر محادثة من القائمة على اليمين، أو ابدأ محادثة جديدة من صفحة أي إعلان
       </p>
     </div>
   );
