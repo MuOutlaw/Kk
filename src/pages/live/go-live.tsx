@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "motion/react";
 import {
   Video,
   Mic,
@@ -383,13 +382,9 @@ function GoLiveInner() {
         )}
       </div>
 
-      <AnimatePresence mode="wait">
+      <div>
         {phase === "setup" ? (
-          <motion.div
-            key="setup"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+          <div
             className="max-w-2xl mx-auto px-4 py-6 space-y-6"
           >
             {/* Verification status */}
@@ -495,13 +490,9 @@ function GoLiveInner() {
                 <p className="text-xs text-destructive">{agora.error}</p>
               </div>
             )}
-          </motion.div>
+          </div>
         ) : (
-          <motion.div
-            key="live"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+          <div
             className="flex flex-col lg:flex-row h-[calc(100vh-3.5rem-2.5rem)] gap-0"
           >
             {/* Video area */}
@@ -603,17 +594,15 @@ function GoLiveInner() {
                   <p className="text-xs text-muted-foreground text-center mt-4">لا توجد تعليقات بعد</p>
                 )}
                 {(streamMessages ?? []).map((msg) => (
-                  <motion.div
+                  <div
                     key={msg._id}
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
                     className="text-sm"
                   >
                     <span className={cn("font-semibold", msg.fromMe ? "text-amber-400" : "text-primary")}>
                       {msg.fromMe ? "أنت" : msg.senderName}:{" "}
                     </span>
                     <span className="text-foreground">{msg.text}</span>
-                  </motion.div>
+                  </div>
                 ))}
                 <div ref={chatEndRef} />
               </div>
@@ -634,19 +623,17 @@ function GoLiveInner() {
                 </div>
               </div>
             </div>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
+      </div>
 
       {/* Verification Modal */}
-      <AnimatePresence>
-        {showVerifyModal && (
-          <VerificationModal
-            currentStatus={user?.verificationStatus ?? "unverified"}
-            onClose={() => setShowVerifyModal(false)}
-          />
-        )}
-      </AnimatePresence>
+      {showVerifyModal && (
+        <VerificationModal
+          currentStatus={user?.verificationStatus ?? "unverified"}
+          onClose={() => setShowVerifyModal(false)}
+        />
+      )}
     </div>
   );
 }
