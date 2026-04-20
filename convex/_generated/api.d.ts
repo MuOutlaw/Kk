@@ -19,6 +19,8 @@ import type * as notifications from "../notifications.js";
 import type * as otp_actions from "../otp/actions.js";
 import type * as otp_mutations from "../otp/mutations.js";
 import type * as otp_queries from "../otp/queries.js";
+import type * as reviews from "../reviews.js";
+import type * as sellerProfile from "../sellerProfile.js";
 import type * as streamChat from "../streamChat.js";
 import type * as streams from "../streams.js";
 import type * as subscriptions from "../subscriptions.js";
@@ -42,6 +44,8 @@ declare const fullApi: ApiFromModules<{
   "otp/actions": typeof otp_actions;
   "otp/mutations": typeof otp_mutations;
   "otp/queries": typeof otp_queries;
+  reviews: typeof reviews;
+  sellerProfile: typeof sellerProfile;
   streamChat: typeof streamChat;
   streams: typeof streams;
   subscriptions: typeof subscriptions;

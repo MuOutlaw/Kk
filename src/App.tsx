@@ -33,7 +33,7 @@ export default function App() {
             <Route path="/ad/detail" element={<AdDetailPage />} />
             <Route path="/post-ad" element={<PostAdPage />} />
             <Route path="/account" element={<AccountPage />} />
-            <Route path="/seller" element={<SellerPage />} />
+            <Route path="/seller/:id?" element={<SellerPage />} />
             <Route path="/saved" element={<SavedPage />} />
             <Route path="/messages" element={<MessagesPage />} />
             <Route path="/search" element={<SearchPage />} />

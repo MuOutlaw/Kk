@@ -232,6 +232,19 @@ export default defineSchema({
     .index("by_status", ["status"])
     .index("by_stream", ["streamId"]),
 
+  // تقييمات البائعين
+  reviews: defineTable({
+    reviewerId: v.id("users"),
+    sellerId: v.id("users"),
+    adId: v.optional(v.id("ads")),
+    rating: v.number(), // 1-5
+    comment: v.optional(v.string()),
+    createdAt: v.string(),
+  })
+    .index("by_seller", ["sellerId"])
+    .index("by_reviewer", ["reviewerId"])
+    .index("by_seller_reviewer", ["sellerId", "reviewerId"]),
+
   // مخالفات المستخدمين
   violations: defineTable({
     userId: v.id("users"),

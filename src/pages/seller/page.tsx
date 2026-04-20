@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "motion/react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { motion } from "motion/react";
 import {
   Star,
   MapPin,
@@ -20,133 +20,31 @@ import {
   ShieldCheck,
   TrendingUp,
   Filter,
+  Video,
+  Send,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils.ts";
 import { toast } from "sonner";
+import { useQuery, useMutation } from "convex/react";
+import { Authenticated, Unauthenticated } from "convex/react";
+import { api } from "@/convex/_generated/api.js";
+import type { Id } from "@/convex/_generated/dataModel.d.ts";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { ConvexError } from "convex/values";
 
 /* ─────────── Types ─────────── */
 type TabId = "ads" | "reviews" | "about";
 
-/* ─────────── Mock seller data ─────────── */
-const SELLER = {
-  name: "خالد بن ناصر المطيري",
-  username: "@almutairi_k",
-  avatar: null as null | string,
-  initials: "خ",
-  city: "الرياض",
-  region: "نجد",
-  joinedYear: "2019",
-  verified: true,
-  trusted: true,
-  bio: "مربي إبل وخيول أصيلة منذ أكثر من 20 عاماً. متخصص في سلالات الإبل المجاهيم والوضح. أحرص دائماً على تقديم حيوانات بشهادات صحية معتمدة وسلالة موثقة.",
-  phone: "05X XXX XXXX",
-  whatsapp: true,
-  stats: {
-    ads: 34,
-    sold: 28,
-    rating: 4.9,
-    reviews: 127,
-    responseTime: "< 1 ساعة",
-    memberSince: "5 سنوات",
-  },
-  badges: ["بائع مميز", "موثق الهوية", "شهادات صحية"],
-};
-
-/* ─────────── Mock ads ─────────── */
-const SELLER_ADS = [
-  {
-    id: "1",
-    title: "ناقة مجهلة أصيلة - 4 سنوات",
-    price: "28,000",
-    category: "إبل",
-    adType: "sale" as const,
-    views: 342,
-    image: "https://images.unsplash.com/photo-1516467508483-a7212febe31a?w=400&q=80",
-    featured: true,
-    saved: false,
-    postedAt: "منذ 3 أيام",
-  },
-  {
-    id: "2",
-    title: "جمل أبيض - وضح نادر",
-    price: "55,000",
-    category: "إبل",
-    adType: "auction" as const,
-    views: 891,
-    image: "https://images.unsplash.com/photo-1551730459-92db2a308d6a?w=400&q=80",
-    featured: true,
-    saved: true,
-    postedAt: "منذ يومين",
-  },
-  {
-    id: "3",
-    title: "حصان عربي أصيل - 3 سنوات",
-    price: "120,000",
-    category: "خيول",
-    adType: "sale" as const,
-    views: 1204,
-    image: "https://images.unsplash.com/photo-1589923188900-85dae523342b?w=400&q=80",
-    featured: false,
-    saved: false,
-    postedAt: "منذ أسبوع",
-  },
-  {
-    id: "4",
-    title: "ثلاثة بعران شعل للبيع",
-    price: "35,000",
-    category: "إبل",
-    adType: "sale" as const,
-    views: 229,
-    image: "https://images.unsplash.com/photo-1516467508483-a7212febe31a?w=400&q=80",
-    featured: false,
-    saved: false,
-    postedAt: "منذ أسبوعين",
-  },
-];
-
-/* ─────────── Mock reviews ─────────── */
-const REVIEWS = [
-  {
-    id: "1",
-    reviewer: "عبدالله الشمري",
-    initials: "ع",
-    rating: 5,
-    comment: "بائع ممتاز وصادق، الناقة بالضبط كما وصفها. أنصح بالتعامل معه.",
-    date: "منذ أسبوع",
-    itemBought: "ناقة مجهلة",
-  },
-  {
-    id: "2",
-    reviewer: "فهد القحطاني",
-    initials: "ف",
-    rating: 5,
-    comment: "تعاملت معه مرتين وكل مرة أفضل من السابقة. التوصيل كان سريعاً والحيوانات بصحة ممتازة.",
-    date: "منذ شهر",
-    itemBought: "حصانان هجين",
-  },
-  {
-    id: "3",
-    reviewer: "سعد العنزي",
-    initials: "س",
-    rating: 4,
-    comment: "ناقة جيدة لكن كان في تأخير بسيط بالتوصيل. بشكل عام تجربة إيجابية.",
-    date: "منذ شهرين",
-    itemBought: "ناقة وضح",
-  },
-  {
-    id: "4",
-    reviewer: "محمد الدوسري",
-    initials: "م",
-    rating: 5,
-    comment: "شهادة صحية معتمدة وسلالة موثقة. هذا هو المعيار.",
-    date: "منذ 3 أشهر",
-    itemBought: "بعير مجهل",
-  },
-];
-
-/* ─────────── Tabs ─────────── */
 const TABS: { id: TabId; label: string; icon: React.ElementType }[] = [
   { id: "ads", label: "الإعلانات", icon: Package },
   { id: "reviews", label: "التقييمات", icon: Star },
@@ -156,25 +54,59 @@ const TABS: { id: TabId; label: string; icon: React.ElementType }[] = [
 /* ─────────── Main ─────────── */
 export default function SellerPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const sellerId = searchParams.get("id") as Id<"users"> | null;
+
   const [activeTab, setActiveTab] = useState<TabId>("ads");
-  const [savedAds, setSavedAds] = useState<Set<string>>(
-    new Set(SELLER_ADS.filter((a) => a.saved).map((a) => a.id))
+
+  if (!sellerId) {
+    return (
+      <div className="min-h-screen flex items-center justify-center" dir="rtl">
+        <div className="text-center space-y-3">
+          <p className="text-muted-foreground">لم يتم تحديد بائع</p>
+          <Button onClick={() => navigate(-1)}>رجوع</Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <SellerPageInner
+      sellerId={sellerId}
+      activeTab={activeTab}
+      setActiveTab={setActiveTab}
+      navigate={navigate}
+    />
   );
-  const [following, setFollowing] = useState(false);
+}
 
-  const toggleSave = (id: string) => {
-    setSavedAds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
+function SellerPageInner({
+  sellerId,
+  activeTab,
+  setActiveTab,
+  navigate,
+}: {
+  sellerId: Id<"users">;
+  activeTab: TabId;
+  setActiveTab: (t: TabId) => void;
+  navigate: ReturnType<typeof useNavigate>;
+}) {
+  const profile = useQuery(api.sellerProfile.getPublicProfile, { userId: sellerId });
+  const reviewSummary = useQuery(api.reviews.getSummary, { sellerId });
 
-  const handleFollow = () => {
-    setFollowing((v) => !v);
-    toast.success(following ? "تم إلغاء المتابعة" : "أنت الآن تتابع خالد المطيري");
-  };
+  if (profile === undefined || reviewSummary === undefined) {
+    return <SellerSkeleton />;
+  }
+
+  if (profile === null) {
+    return (
+      <div className="min-h-screen flex items-center justify-center" dir="rtl">
+        <p className="text-muted-foreground">البائع غير موجود</p>
+      </div>
+    );
+  }
+
+  const initials = profile.name.charAt(0);
 
   return (
     <div className="min-h-screen bg-background" dir="rtl">
@@ -188,10 +120,11 @@ export default function SellerPage() {
           رجوع
         </button>
         <span className="text-muted-foreground">/</span>
-        <span className="text-sm text-foreground font-medium truncate">{SELLER.name}</span>
+        <span className="text-sm text-foreground font-medium truncate">{profile.name}</span>
         <div className="flex-1" />
         <button
           onClick={() => {
+            void navigator.clipboard.writeText(window.location.href);
             toast.success("تم نسخ رابط الملف الشخصي");
           }}
           className="text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
@@ -229,9 +162,9 @@ export default function SellerPage() {
           {/* Avatar */}
           <div className="relative w-20 h-20 shrink-0">
             <div className="w-20 h-20 rounded-2xl border-4 border-background bg-gradient-to-br from-primary to-primary/40 flex items-center justify-center text-3xl font-bold text-primary-foreground shadow-xl">
-              {SELLER.initials}
+              {initials}
             </div>
-            {SELLER.verified && (
+            {profile.isVerified && (
               <div className="absolute -bottom-1 -right-1 w-6 h-6 bg-background rounded-full flex items-center justify-center">
                 <BadgeCheck className="w-5 h-5 text-primary fill-primary/20" />
               </div>
@@ -241,41 +174,33 @@ export default function SellerPage() {
           {/* Info */}
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-lg font-bold text-foreground">{SELLER.name}</h1>
-              {SELLER.trusted && (
+              <h1 className="text-lg font-bold text-foreground">{profile.name}</h1>
+              {profile.isVerified && (
                 <Badge className="bg-green-500/15 text-green-400 border-green-500/30 border text-[10px]">
                   <CheckCircle className="w-2.5 h-2.5 mr-0.5" />
                   بائع موثوق
                 </Badge>
               )}
+              {profile.isPremium && (
+                <Badge className="bg-amber-500/15 text-amber-400 border-amber-500/30 border text-[10px]">
+                  مميز
+                </Badge>
+              )}
             </div>
-            <p className="text-xs text-muted-foreground">{SELLER.username}</p>
-            <div className="flex flex-wrap items-center gap-3 mt-1 text-xs text-muted-foreground">
-              <span className="flex items-center gap-1">
+            {profile.city && (
+              <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
                 <MapPin className="w-3 h-3" />
-                {SELLER.city}، {SELLER.region}
-              </span>
-              <span className="flex items-center gap-1">
-                <Clock className="w-3 h-3" />
-                عضو منذ {SELLER.stats.memberSince}
-              </span>
+                {profile.city}
+              </div>
+            )}
+            <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
+              <Clock className="w-3 h-3" />
+              عضو منذ {profile.stats.memberYears}
             </div>
           </div>
 
           {/* Actions */}
           <div className="flex gap-2 shrink-0">
-            <Button
-              size="sm"
-              variant="secondary"
-              className={cn(
-                "gap-1.5 transition-all",
-                following && "bg-primary/15 text-primary border-primary/30"
-              )}
-              onClick={handleFollow}
-            >
-              <ThumbsUp className="w-3.5 h-3.5" />
-              {following ? "متابَع" : "متابعة"}
-            </Button>
             <Button
               size="sm"
               className="gap-1.5"
@@ -289,34 +214,36 @@ export default function SellerPage() {
 
         {/* Badges */}
         <div className="flex flex-wrap gap-2 mb-5">
-          {SELLER.badges.map((badge) => (
-            <span
-              key={badge}
-              className="px-2.5 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-medium"
-            >
-              {badge}
+          {profile.isVerified && (
+            <span className="px-2.5 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs font-medium">
+              موثق الهوية
             </span>
-          ))}
+          )}
+          {profile.isPremium && (
+            <span className="px-2.5 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-500 text-xs font-medium">
+              بائع مميز
+            </span>
+          )}
         </div>
 
         {/* Stats grid */}
-        <div className="grid grid-cols-3 sm:grid-cols-6 gap-3 mb-6">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
           {[
-            { label: "إعلان", value: SELLER.stats.ads, icon: Package, color: "text-primary" },
-            { label: "مُباع", value: SELLER.stats.sold, icon: TrendingUp, color: "text-green-400" },
-            { label: "تقييم", value: SELLER.stats.rating, icon: Star, color: "text-yellow-400" },
-            { label: "تقييمات", value: SELLER.stats.reviews, icon: ThumbsUp, color: "text-blue-400" },
-            { label: "وقت الرد", value: SELLER.stats.responseTime, icon: Clock, color: "text-amber-400", wide: true },
-            { label: "العضوية", value: SELLER.stats.memberSince, icon: ShieldCheck, color: "text-muted-foreground", wide: true },
+            { label: "إعلان نشط", value: profile.stats.adsCount, icon: Package, color: "text-primary" },
+            { label: "مُباع", value: profile.stats.soldCount, icon: TrendingUp, color: "text-green-400" },
+            {
+              label: "التقييم",
+              value: reviewSummary.average > 0 ? reviewSummary.average.toFixed(1) : "–",
+              icon: Star,
+              color: "text-yellow-400",
+            },
+            { label: "تقييمات", value: reviewSummary.total, icon: ThumbsUp, color: "text-blue-400" },
           ].map((s) => (
             <motion.div
               key={s.label}
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              className={cn(
-                "bg-card border border-border rounded-xl p-3 text-center",
-                (s as typeof s & { wide?: boolean }).wide && "col-span-3 sm:col-span-1"
-              )}
+              className="bg-card border border-border rounded-xl p-3 text-center"
             >
               <s.icon className={cn("w-4 h-4 mx-auto mb-1", s.color)} />
               <div className="text-sm font-bold text-foreground leading-tight">{s.value}</div>
@@ -344,45 +271,29 @@ export default function SellerPage() {
           ))}
         </div>
 
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activeTab}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.18 }}
-            className="pb-10"
-          >
-            {activeTab === "ads" && (
-              <AdsTab
-                savedAds={savedAds}
-                onToggleSave={toggleSave}
-              />
-            )}
-            {activeTab === "reviews" && <ReviewsTab />}
-            {activeTab === "about" && <AboutTab />}
-          </motion.div>
-        </AnimatePresence>
+        <div className="pb-10">
+          {activeTab === "ads" && <AdsTab sellerId={sellerId} />}
+          {activeTab === "reviews" && (
+            <ReviewsTab sellerId={sellerId} summary={reviewSummary} />
+          )}
+          {activeTab === "about" && <AboutTab profile={profile} />}
+        </div>
       </div>
     </div>
   );
 }
 
 /* ─────────── Ads Tab ─────────── */
-function AdsTab({
-  savedAds,
-  onToggleSave,
-}: {
-  savedAds: Set<string>;
-  onToggleSave: (id: string) => void;
-}) {
+function AdsTab({ sellerId }: { sellerId: Id<"users"> }) {
   const navigate = useNavigate();
   const [filter, setFilter] = useState<"all" | "sale" | "auction">("all");
+  const [saved, setSaved] = useState<Set<string>>(new Set());
+
+  const profile = useQuery(api.sellerProfile.getPublicProfile, { userId: sellerId });
+  const ads = profile?.recentAds ?? [];
 
   const filtered =
-    filter === "all"
-      ? SELLER_ADS
-      : SELLER_ADS.filter((a) => a.adType === filter);
+    filter === "all" ? ads : ads.filter((a) => a.adType === filter);
 
   return (
     <div className="space-y-4">
@@ -417,79 +328,104 @@ function AdsTab({
       </div>
 
       {/* Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        {filtered.map((ad, i) => (
-          <motion.div
-            key={ad.id}
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: i * 0.06 }}
-            className="bg-card border border-border rounded-xl overflow-hidden cursor-pointer hover:border-primary/40 transition-all group"
-            onClick={() => navigate("/ad/detail")}
-          >
-            {/* Image */}
-            <div className="relative aspect-[4/3] overflow-hidden">
-              <img
-                src={ad.image}
-                alt={ad.title}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-400"
-              />
-              {ad.featured && (
-                <div className="absolute top-1.5 right-1.5 bg-amber-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full">
-                  مميز
-                </div>
-              )}
-              {ad.adType === "auction" && (
-                <div className="absolute top-1.5 left-1.5 bg-primary text-primary-foreground text-[9px] font-bold px-1.5 py-0.5 rounded-full flex items-center gap-0.5">
-                  <Gavel className="w-2.5 h-2.5" />
-                  مزاد
-                </div>
-              )}
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onToggleSave(ad.id);
-                }}
-                className="absolute bottom-1.5 left-1.5 w-6 h-6 bg-black/50 backdrop-blur-sm rounded-full flex items-center justify-center cursor-pointer transition-colors hover:bg-black/70"
-              >
-                <Heart
-                  className={cn(
-                    "w-3.5 h-3.5 transition-colors",
-                    savedAds.has(ad.id)
-                      ? "text-red-400 fill-red-400"
-                      : "text-white"
-                  )}
-                />
-              </button>
-            </div>
+      {filtered.length === 0 ? (
+        <div className="text-center py-12 text-muted-foreground text-sm">
+          لا توجد إعلانات
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          {filtered.map((ad, i) => (
+            <motion.div
+              key={ad._id}
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ delay: i * 0.06 }}
+              className="bg-card border border-border rounded-xl overflow-hidden cursor-pointer hover:border-primary/40 transition-all group"
+              onClick={() => navigate(`/ad/detail?id=${ad._id}`)}
+            >
+              {/* Image */}
+              <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+                {ad.images[0] ? (
+                  <img
+                    src={ad.images[0]}
+                    alt={ad.title}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-400"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center">
+                    <Package className="w-8 h-8 text-muted-foreground/30" />
+                  </div>
+                )}
+                {ad.featured && (
+                  <div className="absolute top-1.5 right-1.5 bg-amber-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full">
+                    مميز
+                  </div>
+                )}
+                {ad.adType === "auction" && (
+                  <div className="absolute top-1.5 left-1.5 bg-primary text-primary-foreground text-[9px] font-bold px-1.5 py-0.5 rounded-full flex items-center gap-0.5">
+                    <Gavel className="w-2.5 h-2.5" />
+                    مزاد
+                  </div>
+                )}
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSaved((prev) => {
+                      const next = new Set(prev);
+                      if (next.has(ad._id)) next.delete(ad._id);
+                      else next.add(ad._id);
+                      return next;
+                    });
+                  }}
+                  className="absolute bottom-1.5 left-1.5 w-6 h-6 bg-black/50 backdrop-blur-sm rounded-full flex items-center justify-center cursor-pointer transition-colors hover:bg-black/70"
+                >
+                  <Heart
+                    className={cn(
+                      "w-3.5 h-3.5 transition-colors",
+                      saved.has(ad._id) ? "text-red-400 fill-red-400" : "text-white"
+                    )}
+                  />
+                </button>
+              </div>
 
-            {/* Info */}
-            <div className="p-2.5">
-              <p className="text-xs font-semibold text-foreground truncate">{ad.title}</p>
-              <div className="flex items-center justify-between mt-0.5">
-                <span className="text-sm font-bold text-primary">{ad.price} ﷼</span>
-                <span className="flex items-center gap-0.5 text-[10px] text-muted-foreground">
-                  <Eye className="w-3 h-3" />
-                  {ad.views}
-                </span>
+              {/* Info */}
+              <div className="p-2.5">
+                <p className="text-xs font-semibold text-foreground truncate">{ad.title}</p>
+                <div className="flex items-center justify-between mt-0.5">
+                  <span className="text-sm font-bold text-primary">
+                    {ad.price !== undefined ? `${ad.price.toLocaleString("ar-SA")} ﷼` : "راجع الإعلان"}
+                  </span>
+                  <span className="flex items-center gap-0.5 text-[10px] text-muted-foreground">
+                    <Eye className="w-3 h-3" />
+                    {ad.views}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between mt-1">
+                  <span className="text-[10px] text-muted-foreground">{ad.category}</span>
+                  <span className="text-[10px] text-muted-foreground">{ad.city}</span>
+                </div>
               </div>
-              <div className="flex items-center justify-between mt-1">
-                <span className="text-[10px] text-muted-foreground">{ad.category}</span>
-                <span className="text-[10px] text-muted-foreground">{ad.postedAt}</span>
-              </div>
-            </div>
-          </motion.div>
-        ))}
-      </div>
+            </motion.div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
 /* ─────────── Reviews Tab ─────────── */
-function ReviewsTab() {
+function ReviewsTab({
+  sellerId,
+  summary,
+}: {
+  sellerId: Id<"users">;
+  summary: { average: number; total: number; distribution: number[] };
+}) {
+  const reviews = useQuery(api.reviews.getBySeller, { sellerId });
+  const [showForm, setShowForm] = useState(false);
+
   const ratingBreakdown = [5, 4, 3, 2, 1];
-  const counts = [98, 20, 6, 2, 1];
-  const total = counts.reduce((a, b) => a + b, 0);
+  const dist = [...summary.distribution].reverse(); // index 0 = 5 stars
 
   return (
     <div className="space-y-5">
@@ -497,22 +433,24 @@ function ReviewsTab() {
       <div className="bg-card border border-border rounded-2xl p-5">
         <div className="flex gap-6 items-center">
           <div className="text-center shrink-0">
-            <div className="text-5xl font-black text-foreground">4.9</div>
+            <div className="text-5xl font-black text-foreground">
+              {summary.average > 0 ? summary.average.toFixed(1) : "–"}
+            </div>
             <div className="flex items-center gap-0.5 mt-1 justify-center">
               {[1, 2, 3, 4, 5].map((i) => (
                 <Star
                   key={i}
                   className={cn(
                     "w-3.5 h-3.5",
-                    i <= 4
+                    i <= Math.round(summary.average)
                       ? "text-yellow-400 fill-yellow-400"
-                      : "text-yellow-400 fill-yellow-400/30"
+                      : "text-muted fill-muted"
                   )}
                 />
               ))}
             </div>
             <div className="text-xs text-muted-foreground mt-0.5">
-              {total} تقييم
+              {summary.total} تقييم
             </div>
           </div>
           <div className="flex-1 space-y-1.5">
@@ -523,106 +461,254 @@ function ReviewsTab() {
                 <div className="flex-1 bg-muted rounded-full h-1.5 overflow-hidden">
                   <motion.div
                     initial={{ width: 0 }}
-                    animate={{ width: `${(counts[i] / total) * 100}%` }}
+                    animate={{
+                      width: summary.total > 0 ? `${(dist[i] / summary.total) * 100}%` : "0%",
+                    }}
                     transition={{ delay: i * 0.08, duration: 0.5 }}
                     className="h-full bg-yellow-400 rounded-full"
                   />
                 </div>
-                <span className="text-muted-foreground w-5 text-left">{counts[i]}</span>
+                <span className="text-muted-foreground w-5 text-left">{dist[i]}</span>
               </div>
             ))}
           </div>
         </div>
       </div>
 
+      {/* Add review button (authenticated only) */}
+      <Authenticated>
+        <Button
+          size="sm"
+          className="gap-2 w-full sm:w-auto"
+          onClick={() => setShowForm(true)}
+        >
+          <Star className="w-4 h-4" />
+          أضف تقييمك
+        </Button>
+        <AddReviewDialog
+          sellerId={sellerId}
+          open={showForm}
+          onClose={() => setShowForm(false)}
+        />
+      </Authenticated>
+      <Unauthenticated>
+        <p className="text-xs text-muted-foreground">
+          سجّل الدخول لتتمكن من إضافة تقييم
+        </p>
+      </Unauthenticated>
+
       {/* Reviews list */}
-      <div className="space-y-3">
-        {REVIEWS.map((review, i) => (
-          <motion.div
-            key={review.id}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.07 }}
-            className="bg-card border border-border rounded-xl p-4"
-          >
-            <div className="flex items-start gap-3">
-              <div className="w-9 h-9 rounded-full bg-primary/20 flex items-center justify-center text-sm font-bold text-primary shrink-0">
-                {review.initials}
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <span className="font-semibold text-sm text-foreground">
-                    {review.reviewer}
-                  </span>
-                  <span className="text-xs text-muted-foreground shrink-0">
-                    {review.date}
-                  </span>
+      {reviews === undefined ? (
+        <div className="space-y-3">
+          {[1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-24 w-full rounded-xl" />
+          ))}
+        </div>
+      ) : reviews.length === 0 ? (
+        <div className="text-center py-10 text-muted-foreground text-sm">
+          لا توجد تقييمات بعد. كن أول من يقيّم هذا البائع!
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {reviews.map((review, i) => (
+            <motion.div
+              key={review._id}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.07 }}
+              className="bg-card border border-border rounded-xl p-4"
+            >
+              <div className="flex items-start gap-3">
+                <div className="w-9 h-9 rounded-full bg-primary/20 flex items-center justify-center text-sm font-bold text-primary shrink-0">
+                  {review.reviewerInitials}
                 </div>
-                <div className="flex items-center gap-1 mt-0.5">
-                  {[1, 2, 3, 4, 5].map((s) => (
-                    <Star
-                      key={s}
-                      className={cn(
-                        "w-3 h-3",
-                        s <= review.rating
-                          ? "text-yellow-400 fill-yellow-400"
-                          : "text-muted fill-muted"
-                      )}
-                    />
-                  ))}
-                  <span className="text-[10px] text-muted-foreground mr-1">
-                    اشترى: {review.itemBought}
-                  </span>
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <span className="font-semibold text-sm text-foreground">
+                      {review.reviewerName}
+                    </span>
+                    <span className="text-xs text-muted-foreground shrink-0">
+                      {new Date(review.createdAt).toLocaleDateString("ar-SA")}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1 mt-0.5">
+                    {[1, 2, 3, 4, 5].map((s) => (
+                      <Star
+                        key={s}
+                        className={cn(
+                          "w-3 h-3",
+                          s <= review.rating
+                            ? "text-yellow-400 fill-yellow-400"
+                            : "text-muted fill-muted"
+                        )}
+                      />
+                    ))}
+                  </div>
+                  {review.comment && (
+                    <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">
+                      {review.comment}
+                    </p>
+                  )}
                 </div>
-                <p className="text-sm text-muted-foreground mt-1.5 leading-relaxed">
-                  {review.comment}
-                </p>
               </div>
-            </div>
-          </motion.div>
-        ))}
-      </div>
+            </motion.div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
+/* ─────────── Add Review Dialog ─────────── */
+function AddReviewDialog({
+  sellerId,
+  open,
+  onClose,
+}: {
+  sellerId: Id<"users">;
+  open: boolean;
+  onClose: () => void;
+}) {
+  const [rating, setRating] = useState(0);
+  const [hovered, setHovered] = useState(0);
+  const [comment, setComment] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const alreadyReviewed = useQuery(api.reviews.hasReviewed, { sellerId });
+  const addReview = useMutation(api.reviews.addReview);
+
+  const handleSubmit = async () => {
+    if (rating === 0) {
+      toast.error("يرجى اختيار تقييم");
+      return;
+    }
+    setLoading(true);
+    try {
+      await addReview({ sellerId, rating, comment: comment.trim() || undefined });
+      toast.success("تم إضافة تقييمك بنجاح!");
+      onClose();
+    } catch (err) {
+      if (err instanceof ConvexError) {
+        const data = err.data as { message: string };
+        toast.error(data.message);
+      } else {
+        toast.error("حدث خطأ، يرجى المحاولة لاحقاً");
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => { if (!v) onClose(); }}>
+      <DialogContent dir="rtl" className="max-w-sm">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Star className="w-5 h-5 text-yellow-400" />
+            تقييم البائع
+          </DialogTitle>
+        </DialogHeader>
+
+        {alreadyReviewed ? (
+          <div className="py-4 text-center space-y-3">
+            <CheckCircle className="w-10 h-10 text-green-400 mx-auto" />
+            <p className="text-sm text-muted-foreground">لقد قيّمت هذا البائع سابقاً</p>
+            <Button size="sm" onClick={onClose}>إغلاق</Button>
+          </div>
+        ) : (
+          <div className="space-y-5 py-2">
+            {/* Stars */}
+            <div className="flex justify-center gap-2">
+              {[1, 2, 3, 4, 5].map((s) => (
+                <button
+                  key={s}
+                  onClick={() => setRating(s)}
+                  onMouseEnter={() => setHovered(s)}
+                  onMouseLeave={() => setHovered(0)}
+                  className="cursor-pointer transition-transform hover:scale-110"
+                >
+                  <Star
+                    className={cn(
+                      "w-8 h-8 transition-colors",
+                      s <= (hovered || rating)
+                        ? "text-yellow-400 fill-yellow-400"
+                        : "text-muted fill-muted"
+                    )}
+                  />
+                </button>
+              ))}
+            </div>
+            {rating > 0 && (
+              <p className="text-center text-sm font-medium text-foreground">
+                {["ضعيف", "مقبول", "جيد", "جيد جداً", "ممتاز"][rating - 1]}
+              </p>
+            )}
+
+            <Textarea
+              dir="rtl"
+              placeholder="أضف تعليقاً (اختياري)..."
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              rows={3}
+              className="resize-none"
+            />
+
+            <div className="flex gap-2">
+              <Button
+                className="flex-1 gap-2"
+                onClick={() => void handleSubmit()}
+                disabled={loading || rating === 0}
+              >
+                <Send className="w-4 h-4" />
+                {loading ? "جارٍ الإرسال..." : "إرسال التقييم"}
+              </Button>
+              <Button variant="secondary" onClick={onClose} disabled={loading}>
+                <X className="w-4 h-4" />
+              </Button>
+            </div>
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 /* ─────────── About Tab ─────────── */
-function AboutTab() {
+function AboutTab({
+  profile,
+}: {
+  profile: NonNullable<ReturnType<typeof useQuery<typeof api.sellerProfile.getPublicProfile>>>;
+}) {
   return (
     <div className="space-y-5 max-w-lg">
       {/* Bio */}
-      <div className="bg-card border border-border rounded-xl p-4 space-y-2">
-        <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-          <ShieldCheck className="w-4 h-4 text-primary" />
-          نبذة
-        </h3>
-        <p className="text-sm text-muted-foreground leading-relaxed">{SELLER.bio}</p>
-      </div>
+      {profile && "bio" in profile && profile.bio && (
+        <div className="bg-card border border-border rounded-xl p-4 space-y-2">
+          <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-primary" />
+            نبذة
+          </h3>
+          <p className="text-sm text-muted-foreground leading-relaxed">{profile.bio}</p>
+        </div>
+      )}
 
-      {/* Contact info */}
+      {/* Stats */}
       <div className="bg-card border border-border rounded-xl p-4 space-y-3">
         <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-          <Phone className="w-4 h-4 text-primary" />
-          التواصل
+          <TrendingUp className="w-4 h-4 text-primary" />
+          الإحصائيات
         </h3>
-        <div className="flex items-center justify-between">
-          <span className="text-sm text-muted-foreground">رقم الجوال</span>
-          <span className="text-sm font-semibold text-foreground">{SELLER.phone}</span>
-        </div>
-        {SELLER.whatsapp && (
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-muted-foreground">واتساب</span>
-            <Badge className="bg-green-500/15 text-green-400 border-green-500/30 border text-xs">
-              متاح
-            </Badge>
+        {[
+          { label: "الإعلانات النشطة", value: profile?.stats.adsCount ?? 0 },
+          { label: "المباعات", value: profile?.stats.soldCount ?? 0 },
+          { label: "البثوث المباشرة", value: profile?.stats.streamsCount ?? 0, icon: Video },
+          { label: "عضو منذ", value: profile?.stats.memberYears ?? "–" },
+        ].map((item) => (
+          <div key={item.label} className="flex items-center justify-between">
+            <span className="text-sm text-muted-foreground">{item.label}</span>
+            <span className="text-sm font-semibold text-foreground">{item.value}</span>
           </div>
-        )}
-        <div className="flex items-center justify-between">
-          <span className="text-sm text-muted-foreground">متوسط وقت الرد</span>
-          <span className="text-sm font-semibold text-foreground">
-            {SELLER.stats.responseTime}
-          </span>
-        </div>
+        ))}
       </div>
 
       {/* Verification */}
@@ -632,10 +718,8 @@ function AboutTab() {
           التحقق والموثوقية
         </h3>
         {[
-          { label: "هوية موثقة", done: true },
-          { label: "رقم جوال موثق", done: true },
-          { label: "شهادات صحية معتمدة", done: true },
-          { label: "سجل تجاري", done: false },
+          { label: "هوية موثقة", done: profile?.isVerified ?? false },
+          { label: "بائع مميز", done: profile?.isPremium ?? false },
         ].map((item) => (
           <div key={item.label} className="flex items-center justify-between">
             <span className="text-sm text-muted-foreground">{item.label}</span>
@@ -648,6 +732,20 @@ function AboutTab() {
         ))}
       </div>
 
+      {/* Contact */}
+      {profile?.phone && (
+        <div className="bg-card border border-border rounded-xl p-4 space-y-3">
+          <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
+            <Phone className="w-4 h-4 text-primary" />
+            التواصل
+          </h3>
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-muted-foreground">رقم الجوال</span>
+            <span className="text-sm font-semibold text-foreground">{profile.phone}</span>
+          </div>
+        </div>
+      )}
+
       {/* Report */}
       <button
         onClick={() => toast.error("تم الإبلاغ عن هذا الحساب. سيتم مراجعته قريباً.")}
@@ -656,6 +754,34 @@ function AboutTab() {
         <Flag className="w-3.5 h-3.5" />
         الإبلاغ عن هذا الحساب
       </button>
+    </div>
+  );
+}
+
+/* ─────────── Skeleton ─────────── */
+function SellerSkeleton() {
+  return (
+    <div className="min-h-screen bg-background" dir="rtl">
+      <div className="h-28 bg-muted" />
+      <div className="max-w-4xl mx-auto px-4 -mt-12 space-y-4">
+        <div className="flex gap-4 items-end">
+          <Skeleton className="w-20 h-20 rounded-2xl" />
+          <div className="space-y-2 flex-1">
+            <Skeleton className="h-5 w-40" />
+            <Skeleton className="h-3 w-24" />
+          </div>
+        </div>
+        <div className="grid grid-cols-4 gap-3">
+          {[1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} className="h-16 rounded-xl" />
+          ))}
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          {[1, 2, 3, 4].map((i) => (
+            <Skeleton key={i} className="aspect-[4/3] rounded-xl" />
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
