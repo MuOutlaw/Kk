@@ -10,6 +10,7 @@
 
 import type * as admin from "../admin.js";
 import type * as ads from "../ads.js";
+import type * as agoraToken from "../agoraToken.js";
 import type * as auctions from "../auctions.js";
 import type * as chat from "../chat.js";
 import type * as config from "../config.js";
@@ -31,6 +32,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   admin: typeof admin;
   ads: typeof ads;
+  agoraToken: typeof agoraToken;
   auctions: typeof auctions;
   chat: typeof chat;
   config: typeof config;

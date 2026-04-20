@@ -35,7 +35,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery, useAction } from "convex/react";
 import { Authenticated, Unauthenticated, AuthLoading } from "convex/react";
 import { api } from "@/convex/_generated/api.js";
 import type { Id } from "@/convex/_generated/dataModel";
@@ -86,7 +86,17 @@ function GoLiveInner() {
   const endStreamMutation = useMutation(api.streams.endStream);
 
   const agoraAppId = useQuery(api.config.getAgoraAppId);
-  const agora = useAgora(agoraAppId);
+  const generateAgoraToken = useAction(api.agoraToken.generateAgoraToken);
+
+  const tokenProvider = useCallback(
+    async (args: { channelName: string; uid: number; role: "host" | "audience" }) => {
+      const result = await generateAgoraToken(args);
+      return { token: result.token, appId: result.appId, uid: result.uid };
+    },
+    [generateAgoraToken]
+  );
+
+  const agora = useAgora(agoraAppId, tokenProvider);
 
   const [streamId, setStreamId] = useState<Id<"liveStreams"> | null>(null);
   const [title, setTitle] = useState("");

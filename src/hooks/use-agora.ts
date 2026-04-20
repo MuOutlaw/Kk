@@ -15,6 +15,12 @@ export type CameraInfo = {
   facing: "front" | "back" | "unknown";
 };
 
+export type TokenProvider = (args: {
+  channelName: string;
+  uid: number;
+  role: "host" | "audience";
+}) => Promise<{ token: string; appId: string; uid: number }>;
+
 export interface UseAgoraReturn {
   localVideoTrack: ICameraVideoTrack | null;
   localAudioTrack: IMicrophoneAudioTrack | null;
@@ -50,7 +56,10 @@ function isMobile(): boolean {
 // Suppress Agora's verbose SDK logs (optional)
 AgoraRTC.setLogLevel(3); // WARNING only
 
-export function useAgora(appId?: string | null): UseAgoraReturn {
+export function useAgora(
+  appId?: string | null,
+  tokenProvider?: TokenProvider
+): UseAgoraReturn {
   const clientRef = useRef<IAgoraRTCClient | null>(null);
   const videoTrackRef = useRef<ICameraVideoTrack | null>(null);
   const audioTrackRef = useRef<IMicrophoneAudioTrack | null>(null);
@@ -140,8 +149,21 @@ export function useAgora(appId?: string | null): UseAgoraReturn {
         // Generate a random numeric uid (required by Agora)
         const uid = Math.floor(Math.random() * 1_000_000) + 1;
 
-        // Join channel — APP ID ONLY (token = null)
-        await client.join(appId, channelName, null, uid);
+        // Fetch dynamic token if provider given, otherwise try token-less join
+        let token: string | null = null;
+        let useAppId = appId;
+        if (tokenProvider) {
+          const result = await tokenProvider({
+            channelName,
+            uid,
+            role: "host",
+          });
+          token = result.token;
+          useAppId = result.appId;
+        }
+
+        // Join channel with token (or null for App-ID-only mode)
+        await client.join(useAppId, channelName, token, uid);
 
         // Enumerate cameras
         const devices = await AgoraRTC.getCameras();
@@ -218,7 +240,7 @@ export function useAgora(appId?: string | null): UseAgoraReturn {
         }
       }
     },
-    [appId]
+    [appId, tokenProvider]
   );
 
   const joinAsViewer = useCallback(
@@ -233,7 +255,18 @@ export function useAgora(appId?: string | null): UseAgoraReturn {
       setError(null);
       try {
         const uid = Math.floor(Math.random() * 1_000_000) + 1;
-        await client.join(appId, channelName, null, uid);
+        let token: string | null = null;
+        let useAppId = appId;
+        if (tokenProvider) {
+          const result = await tokenProvider({
+            channelName,
+            uid,
+            role: "audience",
+          });
+          token = result.token;
+          useAppId = result.appId;
+        }
+        await client.join(useAppId, channelName, token, uid);
         setStatus("live");
       } catch (err) {
         const msg = err instanceof Error ? err.message : "فشل الاتصال بالبث";
@@ -241,7 +274,7 @@ export function useAgora(appId?: string | null): UseAgoraReturn {
         setStatus("error");
       }
     },
-    [appId]
+    [appId, tokenProvider]
   );
 
   const stopStream = useCallback(async () => {
