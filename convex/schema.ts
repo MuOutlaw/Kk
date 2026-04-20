@@ -192,10 +192,52 @@ export default defineSchema({
     description: v.optional(v.string()),
     status: v.union(v.literal("live"), v.literal("ended")),
     viewerCount: v.number(),
+    peakViewerCount: v.optional(v.number()),
+    totalBids: v.optional(v.number()),
+    totalBidAmount: v.optional(v.number()),
+    winnerId: v.optional(v.id("users")),
+    winnerName: v.optional(v.string()),
+    winningAmount: v.optional(v.number()),
     startedAt: v.string(),
     endedAt: v.optional(v.string()),
     thumbnail: v.optional(v.string()),
+    auctionId: v.optional(v.id("auctions")),
   })
     .index("by_host", ["hostId"])
     .index("by_status", ["status"]),
+
+  // عقود الالتزام — تسجيل موافقة المستخدم
+  commitmentContracts: defineTable({
+    userId: v.id("users"),
+    agreedAt: v.string(),
+    ipAddress: v.optional(v.string()),
+    version: v.string(), // نسخة العقد
+  })
+    .index("by_user", ["userId"]),
+
+  // عمولات المنصة (5% في الذمة)
+  commissions: defineTable({
+    userId: v.id("users"),
+    streamId: v.optional(v.id("liveStreams")),
+    auctionId: v.optional(v.id("auctions")),
+    saleAmount: v.number(),
+    commissionRate: v.number(), // 0.05
+    commissionAmount: v.number(),
+    status: v.union(v.literal("pending"), v.literal("paid"), v.literal("cancelled")),
+    createdAt: v.string(),
+    paidAt: v.optional(v.string()),
+  })
+    .index("by_user", ["userId"])
+    .index("by_status", ["status"])
+    .index("by_stream", ["streamId"]),
+
+  // مخالفات المستخدمين
+  violations: defineTable({
+    userId: v.id("users"),
+    reason: v.string(),
+    reportedBy: v.optional(v.id("users")),
+    status: v.union(v.literal("active"), v.literal("resolved")),
+    createdAt: v.string(),
+  })
+    .index("by_user", ["userId"]),
 });

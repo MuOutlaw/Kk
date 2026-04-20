@@ -281,18 +281,19 @@ export default function HomePage() {
             
             {/* Live Auction CTA — primary */}
             <button
-              onClick={() => navigate("/auction/live")}
-              className="flex items-center justify-center gap-3 px-6 py-4 rounded-2xl cursor-pointer group transition-all duration-200 active:scale-95 text-right"
+              onClick={() => navigate("/go-live")}
+              className="flex items-center justify-center gap-3 px-5 py-3 rounded-xl cursor-pointer group transition-all duration-200 active:scale-95 text-right"
               style={{ background: "linear-gradient(135deg, #dc2626, #b91c1c)" }}>
               
               <div className="flex flex-col items-start flex-1">
-                <span className="text-white font-extrabold text-base md:text-lg leading-tight">
-                  🔴 فتح مزاد مباشر
+                <span className="text-white font-extrabold text-sm md:text-base leading-tight flex items-center gap-1.5">
+                  <span className="w-2 h-2 bg-white rounded-full animate-pulse inline-block" />
+                  فتح مزاد مباشر
                 </span>
-                <span className="text-red-200 text-xs mt-0.5">ابدأ أو شاهد مزادات حية الآن</span>
+                <span className="text-red-200 text-xs mt-0.5">ابدأ بثك وزايد الآن</span>
               </div>
-              <div className="flex-shrink-0 w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center group-hover:bg-white/25 transition-colors">
-                <span className="text-2xl">🎙️</span>
+              <div className="flex-shrink-0 w-8 h-8 rounded-lg bg-white/15 flex items-center justify-center group-hover:bg-white/25 transition-colors">
+                <span className="text-lg">🎙️</span>
               </div>
             </button>
 

@@ -14,6 +14,7 @@ import type * as agoraToken from "../agoraToken.js";
 import type * as auctions from "../auctions.js";
 import type * as chat from "../chat.js";
 import type * as config from "../config.js";
+import type * as contracts from "../contracts.js";
 import type * as notifications from "../notifications.js";
 import type * as otp_actions from "../otp/actions.js";
 import type * as otp_mutations from "../otp/mutations.js";
@@ -36,6 +37,7 @@ declare const fullApi: ApiFromModules<{
   auctions: typeof auctions;
   chat: typeof chat;
   config: typeof config;
+  contracts: typeof contracts;
   notifications: typeof notifications;
   "otp/actions": typeof otp_actions;
   "otp/mutations": typeof otp_mutations;
