@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import {
   Edit2, Star, MapPin, Phone, CheckCircle, TrendingUp,
   Package, Gavel, Heart, Settings, Plus, Eye, MessageSquare,
-  Clock, ChevronRight, Camera, Save, BadgeCheck, AlertCircle,
+  Clock, ChevronRight, Camera, Save, BadgeCheck, AlertCircle, Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,7 +20,7 @@ import { useQuery, useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api.js";
 import { Authenticated, Unauthenticated } from "convex/react";
 import { SignInButton } from "@/components/ui/signin.tsx";
-import type { Doc } from "@/convex/_generated/dataModel.d.ts";
+import type { Doc, Id } from "@/convex/_generated/dataModel.d.ts";
 
 function LogoutButton() {
   const { removeUser } = useAuth();
@@ -226,12 +226,49 @@ function MyAdsTab() {
   const navigate = useNavigate();
   const [filter, setFilter] = useState<"all" | AdStatus>("all");
   const myAds = useQuery(api.ads.getMyAds, {});
+  const updateStatus = useMutation(api.ads.updateStatus);
+  const deleteAd = useMutation(api.ads.deleteAd);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   if (myAds === undefined) {
     return <div className="space-y-3">{[1, 2, 3].map((i) => <Skeleton key={i} className="h-24 w-full" />)}</div>;
   }
 
   const filtered = filter === "all" ? myAds : myAds.filter((a) => a.status === filter);
+
+  const handleDelete = async (adId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!confirm("هل أنت متأكد من حذف هذا الإعلان؟")) return;
+    setDeletingId(adId);
+    try {
+      await deleteAd({ adId: adId as Id<"ads"> });
+      toast.success("تم حذف الإعلان");
+    } catch {
+      toast.error("حدث خطأ أثناء الحذف");
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const handleMarkSold = async (adId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      await updateStatus({ adId: adId as Id<"ads">, status: "sold" });
+      toast.success("تم تحديد الإعلان كمباع");
+    } catch {
+      toast.error("حدث خطأ");
+    }
+  };
+
+  const handleReactivate = async (adId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    try {
+      await updateStatus({ adId: adId as Id<"ads">, status: "active" });
+      toast.success("تم إعادة تفعيل الإعلان");
+    } catch {
+      toast.error("حدث خطأ");
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -265,36 +302,76 @@ function MyAdsTab() {
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: i * 0.05 }}
-            className="bg-card border border-border rounded-xl overflow-hidden flex gap-0 cursor-pointer hover:border-primary/30 transition-colors"
-            onClick={() => navigate("/ad/detail")}
+            className="bg-card border border-border rounded-xl overflow-hidden hover:border-primary/30 transition-colors"
           >
-            <div className="w-24 h-24 shrink-0">
-              {ad.images[0] ? (
-                <img src={ad.images[0]} alt={ad.title} className="w-full h-full object-cover" />
-              ) : (
-                <div className="w-full h-full bg-muted flex items-center justify-center">
-                  <Package className="w-8 h-8 text-muted-foreground" />
+            <div className="flex gap-0 cursor-pointer" onClick={() => navigate("/ad/detail")}>
+              <div className="w-24 h-24 shrink-0">
+                {ad.images[0] ? (
+                  <img src={ad.images[0]} alt={ad.title} className="w-full h-full object-cover" />
+                ) : (
+                  <div className="w-full h-full bg-muted flex items-center justify-center">
+                    <Package className="w-8 h-8 text-muted-foreground" />
+                  </div>
+                )}
+              </div>
+              <div className="flex-1 p-3 min-w-0">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-semibold text-foreground text-sm truncate">{ad.title}</p>
+                    <p className="text-xs text-muted-foreground">{ad.category} · {ad.city}</p>
+                  </div>
+                  <Badge className={cn("text-[10px] border shrink-0", STATUS_CONFIG[ad.status as AdStatus]?.color)}>
+                    {STATUS_CONFIG[ad.status as AdStatus]?.label ?? ad.status}
+                  </Badge>
                 </div>
-              )}
+                <p className="text-primary font-bold text-sm mt-1">
+                  {ad.price ? `${ad.price.toLocaleString()} ﷼` : ad.startingBid ? `يبدأ من ${ad.startingBid.toLocaleString()} ﷼` : "—"}
+                </p>
+                <div className="flex items-center gap-3 mt-1 text-xs text-muted-foreground">
+                  <span className="flex items-center gap-1"><Eye className="w-3 h-3" />{ad.views}</span>
+                  <span className="flex items-center gap-1"><MessageSquare className="w-3 h-3" />{ad.inquiries}</span>
+                </div>
+              </div>
             </div>
-            <div className="flex-1 p-3 min-w-0">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="font-semibold text-foreground text-sm truncate">{ad.title}</p>
-                  <p className="text-xs text-muted-foreground">{ad.category} · {ad.city}</p>
-                </div>
-                <Badge className={cn("text-[10px] border shrink-0", STATUS_CONFIG[ad.status as AdStatus]?.color)}>
-                  {STATUS_CONFIG[ad.status as AdStatus]?.label ?? ad.status}
-                </Badge>
-              </div>
-              <p className="text-primary font-bold text-sm mt-1">
-                {ad.price ? `${ad.price.toLocaleString()} ﷼` : ad.startingBid ? `يبدأ من ${ad.startingBid.toLocaleString()} ﷼` : "—"}
-              </p>
-              <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground">
-                <span className="flex items-center gap-1"><Eye className="w-3 h-3" />{ad.views}</span>
-                <span className="flex items-center gap-1"><MessageSquare className="w-3 h-3" />{ad.inquiries}</span>
-                <span className="flex items-center gap-1 mr-auto text-primary"><Edit2 className="w-3 h-3" />تعديل</span>
-              </div>
+
+            {/* Action buttons row */}
+            <div className="flex border-t border-border divide-x divide-border rtl:divide-x-reverse">
+              <button
+                onClick={(e) => { e.stopPropagation(); navigate(`/edit-ad?id=${ad._id}`); }}
+                className="flex-1 flex items-center justify-center gap-1.5 py-2 text-xs text-foreground hover:bg-muted/50 transition-colors cursor-pointer"
+              >
+                <Edit2 className="w-3 h-3" />
+                تعديل
+              </button>
+
+              {ad.status === "active" ? (
+                <button
+                  onClick={(e) => handleMarkSold(ad._id, e)}
+                  className="flex-1 flex items-center justify-center gap-1.5 py-2 text-xs text-blue-400 hover:bg-blue-500/10 transition-colors cursor-pointer"
+                >
+                  <CheckCircle className="w-3 h-3" />
+                  تم البيع
+                </button>
+              ) : ad.status === "sold" || ad.status === "expired" ? (
+                <button
+                  onClick={(e) => handleReactivate(ad._id, e)}
+                  className="flex-1 flex items-center justify-center gap-1.5 py-2 text-xs text-green-400 hover:bg-green-500/10 transition-colors cursor-pointer"
+                >
+                  <TrendingUp className="w-3 h-3" />
+                  إعادة نشر
+                </button>
+              ) : (
+                <div className="flex-1" />
+              )}
+
+              <button
+                onClick={(e) => handleDelete(ad._id, e)}
+                disabled={deletingId === ad._id}
+                className="flex-1 flex items-center justify-center gap-1.5 py-2 text-xs text-red-400 hover:bg-red-500/10 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <Trash2 className="w-3 h-3" />
+                {deletingId === ad._id ? "..." : "حذف"}
+              </button>
             </div>
           </motion.div>
         ))}

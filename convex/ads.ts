@@ -197,6 +197,86 @@ export const isSaved = query({
   },
 });
 
+export const update = mutation({
+  args: {
+    adId: v.id("ads"),
+    title: v.string(),
+    description: v.optional(v.string()),
+    category: v.string(),
+    subCategory: v.optional(v.string()),
+    breed: v.optional(v.string()),
+    age: v.optional(v.string()),
+    ageUnit: v.optional(v.string()),
+    weight: v.optional(v.string()),
+    gender: v.string(),
+    quantity: v.number(),
+    healthCertified: v.boolean(),
+    adType: v.union(v.literal("sale"), v.literal("auction"), v.literal("rent")),
+    price: v.optional(v.number()),
+    negotiable: v.optional(v.boolean()),
+    startingBid: v.optional(v.number()),
+    auctionDuration: v.optional(v.string()),
+    city: v.string(),
+    district: v.optional(v.string()),
+    deliveryAvailable: v.boolean(),
+    phone: v.string(),
+    whatsapp: v.boolean(),
+    featured: v.boolean(),
+    images: v.array(v.string()),
+  },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new ConvexError({ message: "يجب تسجيل الدخول", code: "UNAUTHENTICATED" });
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_token", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier))
+      .unique();
+    if (!user) throw new ConvexError({ message: "المستخدم غير موجود", code: "NOT_FOUND" });
+    const ad = await ctx.db.get(args.adId);
+    if (!ad) throw new ConvexError({ message: "الإعلان غير موجود", code: "NOT_FOUND" });
+    if (ad.sellerId !== user._id) throw new ConvexError({ message: "غير مصرح لك بتعديل هذا الإعلان", code: "FORBIDDEN" });
+    const { adId, ...rest } = args;
+    await ctx.db.patch(adId, rest);
+  },
+});
+
+export const deleteAd = mutation({
+  args: { adId: v.id("ads") },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new ConvexError({ message: "يجب تسجيل الدخول", code: "UNAUTHENTICATED" });
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_token", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier))
+      .unique();
+    if (!user) throw new ConvexError({ message: "المستخدم غير موجود", code: "NOT_FOUND" });
+    const ad = await ctx.db.get(args.adId);
+    if (!ad) throw new ConvexError({ message: "الإعلان غير موجود", code: "NOT_FOUND" });
+    if (ad.sellerId !== user._id) throw new ConvexError({ message: "غير مصرح لك بحذف هذا الإعلان", code: "FORBIDDEN" });
+    await ctx.db.delete(args.adId);
+  },
+});
+
+export const updateStatus = mutation({
+  args: {
+    adId: v.id("ads"),
+    status: v.union(v.literal("active"), v.literal("pending"), v.literal("expired"), v.literal("sold")),
+  },
+  handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) throw new ConvexError({ message: "يجب تسجيل الدخول", code: "UNAUTHENTICATED" });
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_token", (q) => q.eq("tokenIdentifier", identity.tokenIdentifier))
+      .unique();
+    if (!user) throw new ConvexError({ message: "المستخدم غير موجود", code: "NOT_FOUND" });
+    const ad = await ctx.db.get(args.adId);
+    if (!ad) throw new ConvexError({ message: "الإعلان غير موجود", code: "NOT_FOUND" });
+    if (ad.sellerId !== user._id) throw new ConvexError({ message: "غير مصرح لك", code: "FORBIDDEN" });
+    await ctx.db.patch(args.adId, { status: args.status });
+  },
+});
+
 export const incrementView = mutation({
   args: { adId: v.id("ads") },
   handler: async (ctx, args) => {

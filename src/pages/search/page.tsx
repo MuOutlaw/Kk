@@ -361,7 +361,7 @@ export default function SearchPage() {
       case "popular": return results.sort((a, b) => b.views - a.views);
       default: return results;
     }
-  }, [rawResults, sort]);
+  }, [searchResults, listResults, debouncedSearch, sort]);
 
   const activeFilterCount = [
     filters.city !== "الكل",
