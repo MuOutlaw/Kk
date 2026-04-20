@@ -25,6 +25,7 @@ import type * as streamChat from "../streamChat.js";
 import type * as streams from "../streams.js";
 import type * as subscriptions from "../subscriptions.js";
 import type * as users from "../users.js";
+import type * as verification from "../verification.js";
 
 import type {
   ApiFromModules,
@@ -50,6 +51,7 @@ declare const fullApi: ApiFromModules<{
   streams: typeof streams;
   subscriptions: typeof subscriptions;
   users: typeof users;
+  verification: typeof verification;
 }>;
 
 /**

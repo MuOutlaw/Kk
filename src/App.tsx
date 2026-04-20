@@ -17,6 +17,7 @@ import AdminDashboardPage from "./pages/admin/page.tsx";
 import SubscriptionsPage from "./pages/subscriptions/page.tsx";
 import SearchPage from "./pages/search/page.tsx";
 import EditAdPage from "./pages/edit-ad/page.tsx";
+import VerifyPage from "./pages/verify/page.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import LoginPage from "./pages/login/page.tsx";
 
@@ -38,6 +39,7 @@ export default function App() {
             <Route path="/messages" element={<MessagesPage />} />
             <Route path="/search" element={<SearchPage />} />
             <Route path="/edit-ad" element={<EditAdPage />} />
+            <Route path="/verify" element={<VerifyPage />} />
             <Route path="/go-live" element={<GoLivePage />} />
             <Route path="/otp" element={<OtpPage />} />
             <Route path="/subscriptions" element={<SubscriptionsPage />} />

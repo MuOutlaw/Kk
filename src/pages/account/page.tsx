@@ -542,6 +542,7 @@ function SavedTab() {
 
 /* ─────────── Settings Tab ─────────── */
 function SettingsTab({ user }: { user: Doc<"users"> | null | undefined }) {
+  const navigate = useNavigate();
   const [notifications, setNotifications] = useState({
     newBid: true, outbid: true, messages: true, priceAlert: false, newsletter: false,
   });
@@ -558,7 +559,11 @@ function SettingsTab({ user }: { user: Doc<"users"> | null | undefined }) {
           </div>
           {user.verificationStatus === "pending" ? (
             <Badge className="bg-amber-500/20 text-amber-400 border-amber-500/30 text-xs">قيد المراجعة</Badge>
-          ) : null}
+          ) : (
+            <Button size="sm" variant="secondary" onClick={() => navigate("/verify")}>
+              توثيق الهوية
+            </Button>
+          )}
         </div>
       )}
       {user?.isVerified && (
