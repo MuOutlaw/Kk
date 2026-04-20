@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
 import {
@@ -18,6 +18,8 @@ import {
   BadgeCheck,
   AlertTriangle,
   Wifi,
+  CameraIcon,
+  CameraOff,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,6 +45,192 @@ import { Skeleton } from "@/components/ui/skeleton.tsx";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils.ts";
 import VerificationModal from "./VerificationModal.tsx";
+import AgoraRTC from "agora-rtc-sdk-ng";
+import type { ICameraVideoTrack, IMicrophoneAudioTrack } from "agora-rtc-sdk-ng";
+
+/* ─────────── Camera Preview Hook ─────────── */
+function useCameraPreview() {
+  const [videoTrack, setVideoTrack] = useState<ICameraVideoTrack | null>(null);
+  const [audioTrack, setAudioTrack] = useState<IMicrophoneAudioTrack | null>(null);
+  const [camOn, setCamOn] = useState(false);
+  const [micOn, setMicOn] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [permError, setPermError] = useState<string | null>(null);
+
+  const startCamera = useCallback(async () => {
+    setLoading(true);
+    setPermError(null);
+    try {
+      const [audio, video] = await AgoraRTC.createMicrophoneAndCameraTracks();
+      setAudioTrack(audio);
+      setVideoTrack(video);
+      setCamOn(true);
+      setMicOn(true);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "";
+      if (msg.includes("Permission") || msg.includes("NotAllowed") || msg.includes("denied")) {
+        setPermError("لم يتم السماح بالوصول للكاميرا أو الميكروفون. يرجى السماح في إعدادات المتصفح.");
+      } else {
+        setPermError("تعذّر فتح الكاميرا: " + msg);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const stopCamera = useCallback(() => {
+    videoTrack?.stop();
+    videoTrack?.close();
+    audioTrack?.stop();
+    audioTrack?.close();
+    setVideoTrack(null);
+    setAudioTrack(null);
+    setCamOn(false);
+    setMicOn(false);
+  }, [videoTrack, audioTrack]);
+
+  const toggleCam = useCallback(async () => {
+    if (!videoTrack) return;
+    await videoTrack.setMuted(camOn);
+    setCamOn((v) => !v);
+  }, [videoTrack, camOn]);
+
+  const toggleMic = useCallback(async () => {
+    if (!audioTrack) return;
+    await audioTrack.setMuted(micOn);
+    setMicOn((v) => !v);
+  }, [audioTrack, micOn]);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      videoTrack?.stop();
+      videoTrack?.close();
+      audioTrack?.stop();
+      audioTrack?.close();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return { videoTrack, audioTrack, camOn, micOn, loading, permError, startCamera, stopCamera, toggleCam, toggleMic };
+}
+
+/* ─────────── Camera Preview Component ─────────── */
+function CameraPreview({ preview }: { preview: ReturnType<typeof useCameraPreview> }) {
+  const previewRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = previewRef.current;
+    if (!preview.videoTrack || !el || !preview.camOn) return;
+    preview.videoTrack.play(el);
+    return () => {
+      try { preview.videoTrack?.stop(); } catch { /* ignore */ }
+    };
+  }, [preview.videoTrack, preview.camOn]);
+
+  return (
+    <div className="bg-card border border-border rounded-2xl overflow-hidden">
+      {/* Preview video area */}
+      <div className="relative bg-zinc-900 aspect-video flex items-center justify-center">
+        {preview.videoTrack && preview.camOn ? (
+          <div ref={previewRef} className="w-full h-full" />
+        ) : (
+          <div className="text-center space-y-2">
+            <VideoOff className="w-10 h-10 text-zinc-600 mx-auto" />
+            <p className="text-zinc-500 text-sm">
+              {preview.loading ? "جاري تشغيل الكاميرا..." : "الكاميرا متوقفة"}
+            </p>
+          </div>
+        )}
+
+        {/* Mic indicator overlay */}
+        {preview.videoTrack && (
+          <div className="absolute top-3 left-3">
+            <div className={cn(
+              "flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold backdrop-blur-sm",
+              preview.micOn
+                ? "bg-green-600/80 text-white"
+                : "bg-red-600/80 text-white"
+            )}>
+              {preview.micOn ? <Mic className="w-3 h-3" /> : <MicOff className="w-3 h-3" />}
+              {preview.micOn ? "الميك مفعّل" : "الميك مقفل"}
+            </div>
+          </div>
+        )}
+
+        {/* Loading overlay */}
+        {preview.loading && (
+          <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
+            <Loader2 className="w-8 h-8 text-white animate-spin" />
+          </div>
+        )}
+      </div>
+
+      {/* Controls */}
+      <div className="p-4 space-y-3">
+        {preview.permError && (
+          <div className="flex items-start gap-2 p-3 bg-destructive/10 rounded-xl border border-destructive/20">
+            <AlertTriangle className="w-4 h-4 text-destructive mt-0.5 shrink-0" />
+            <p className="text-xs text-destructive">{preview.permError}</p>
+          </div>
+        )}
+
+        {!preview.videoTrack ? (
+          <Button
+            className="w-full gap-2 bg-primary hover:bg-primary/90 text-primary-foreground"
+            onClick={preview.startCamera}
+            disabled={preview.loading}
+          >
+            {preview.loading ? (
+              <><Loader2 className="w-4 h-4 animate-spin" /> جاري الفتح...</>
+            ) : (
+              <><CameraIcon className="w-4 h-4" /> فتح الكاميرا والصوت</>
+            )}
+          </Button>
+        ) : (
+          <div className="flex gap-2">
+            {/* Toggle Camera */}
+            <button
+              onClick={() => void preview.toggleCam()}
+              className={cn(
+                "flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer border",
+                preview.camOn
+                  ? "bg-zinc-800 border-zinc-600 text-white hover:bg-zinc-700"
+                  : "bg-red-600/20 border-red-600/40 text-red-400 hover:bg-red-600/30"
+              )}
+            >
+              {preview.camOn ? <Video className="w-4 h-4" /> : <VideoOff className="w-4 h-4" />}
+              {preview.camOn ? "إيقاف الكاميرا" : "تشغيل الكاميرا"}
+            </button>
+
+            {/* Toggle Mic */}
+            <button
+              onClick={() => void preview.toggleMic()}
+              className={cn(
+                "flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer border",
+                preview.micOn
+                  ? "bg-zinc-800 border-zinc-600 text-white hover:bg-zinc-700"
+                  : "bg-red-600/20 border-red-600/40 text-red-400 hover:bg-red-600/30"
+              )}
+            >
+              {preview.micOn ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4" />}
+              {preview.micOn ? "إيقاف الميك" : "تشغيل الميك"}
+            </button>
+
+            {/* Stop preview */}
+            <button
+              onClick={preview.stopCamera}
+              className="px-3 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer border bg-zinc-800 border-zinc-600 text-zinc-400 hover:bg-zinc-700 hover:text-white"
+              title="إيقاف المعاينة"
+            >
+              <CameraOff className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
 const CATEGORIES = ["إبل", "أغنام", "ماعز", "أبقار", "خيول", "طيور", "أخرى"];
 
@@ -78,6 +266,7 @@ function GoLiveInner() {
 
   const agoraAppId = useQuery(api.config.getAgoraAppId);
   const agora = useAgora(agoraAppId);
+  const preview = useCameraPreview();
 
   const [phase, setPhase] = useState<"setup" | "live">("setup");
   const [streamId, setStreamId] = useState<Id<"liveStreams"> | null>(null);
@@ -115,6 +304,9 @@ function GoLiveInner() {
       return;
     }
     try {
+      // Stop preview tracks — Agora hook will create its own
+      preview.stopCamera();
+
       const result = await startStream({ title, category, description });
       setStreamId(result.streamId);
       await agora.joinAsHost(result.channelName);
@@ -206,6 +398,15 @@ function GoLiveInner() {
               isPending={isPending}
               onVerify={() => setShowVerifyModal(true)}
             />
+
+            {/* Camera Preview */}
+            <div>
+              <h2 className="font-bold text-foreground flex items-center gap-2 mb-3">
+                <CameraIcon className="w-4 h-4 text-primary" />
+                معاينة الكاميرا والصوت
+              </h2>
+              <CameraPreview preview={preview} />
+            </div>
 
             {/* Stream setup form */}
             <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
@@ -343,29 +544,48 @@ function GoLiveInner() {
               </div>
 
               {/* Controls bar */}
-              <div className="absolute bottom-3 left-0 right-0 flex items-center justify-center gap-3">
-                <ControlButton
-                  active={!agora.isMicMuted}
-                  onClick={agora.toggleMic}
-                  icon={agora.isMicMuted ? MicOff : Mic}
-                  activeClass="bg-white/20 text-white"
-                  inactiveClass="bg-red-500/80 text-white"
-                  title={agora.isMicMuted ? "تشغيل الميك" : "إيقاف الميك"}
-                />
-                <ControlButton
-                  active={!agora.isCamOff}
-                  onClick={agora.toggleCam}
-                  icon={agora.isCamOff ? VideoOff : Video}
-                  activeClass="bg-white/20 text-white"
-                  inactiveClass="bg-red-500/80 text-white"
-                  title={agora.isCamOff ? "تشغيل الكاميرا" : "إيقاف الكاميرا"}
-                />
+              <div className="absolute bottom-3 left-0 right-0 flex items-center justify-center gap-4 px-4">
+                {/* Mic */}
                 <button
-                  onClick={handleEndStream}
-                  className="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white text-sm font-bold rounded-full flex items-center gap-2 transition-colors cursor-pointer"
+                  onClick={() => void agora.toggleMic()}
+                  title={agora.isMicMuted ? "تشغيل الميك" : "إيقاف الميك"}
+                  className={cn(
+                    "flex flex-col items-center gap-1 w-16 h-16 rounded-2xl transition-all cursor-pointer backdrop-blur-sm border",
+                    agora.isMicMuted
+                      ? "bg-red-600/90 border-red-500 text-white"
+                      : "bg-white/15 border-white/20 text-white hover:bg-white/25"
+                  )}
                 >
-                  <X className="w-4 h-4" />
-                  إنهاء البث
+                  {agora.isMicMuted ? <MicOff className="w-5 h-5 mt-3" /> : <Mic className="w-5 h-5 mt-3" />}
+                  <span className="text-[10px] font-semibold leading-none pb-1">
+                    {agora.isMicMuted ? "مقفل" : "صوت"}
+                  </span>
+                </button>
+
+                {/* Camera */}
+                <button
+                  onClick={() => void agora.toggleCam()}
+                  title={agora.isCamOff ? "تشغيل الكاميرا" : "إيقاف الكاميرا"}
+                  className={cn(
+                    "flex flex-col items-center gap-1 w-16 h-16 rounded-2xl transition-all cursor-pointer backdrop-blur-sm border",
+                    agora.isCamOff
+                      ? "bg-red-600/90 border-red-500 text-white"
+                      : "bg-white/15 border-white/20 text-white hover:bg-white/25"
+                  )}
+                >
+                  {agora.isCamOff ? <VideoOff className="w-5 h-5 mt-3" /> : <Video className="w-5 h-5 mt-3" />}
+                  <span className="text-[10px] font-semibold leading-none pb-1">
+                    {agora.isCamOff ? "مقفل" : "كاميرا"}
+                  </span>
+                </button>
+
+                {/* End stream */}
+                <button
+                  onClick={() => void handleEndStream()}
+                  className="flex flex-col items-center gap-1 w-20 h-16 rounded-2xl bg-red-600 hover:bg-red-700 text-white transition-all cursor-pointer border border-red-500"
+                >
+                  <X className="w-5 h-5 mt-3" />
+                  <span className="text-[10px] font-bold leading-none pb-1">إنهاء البث</span>
                 </button>
               </div>
             </div>
