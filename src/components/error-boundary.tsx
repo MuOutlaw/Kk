@@ -17,10 +17,26 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   static getDerivedStateFromError(error: Error): State {
+    // Ignore transient DOM errors (common in React 19 + Radix + WebKit)
+    // These occur when React tries to remove/insert a DOM node that was
+    // already moved by a portal or concurrent render. They are self-healing.
+    if (
+      error instanceof DOMException &&
+      (error.name === "NotFoundError" || error.name === "HierarchyRequestError")
+    ) {
+      return { hasError: false, error: null };
+    }
     return { hasError: true, error };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
+    // Swallow transient DOM errors silently
+    if (
+      error instanceof DOMException &&
+      (error.name === "NotFoundError" || error.name === "HierarchyRequestError")
+    ) {
+      return;
+    }
     console.error("ErrorBoundary caught:", error, info);
   }
 

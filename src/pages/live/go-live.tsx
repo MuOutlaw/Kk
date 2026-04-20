@@ -117,15 +117,24 @@ function useCameraPreview() {
 /* ─────────── Camera Preview Component ─────────── */
 function CameraPreview({ preview }: { preview: ReturnType<typeof useCameraPreview> }) {
   const previewRef = useRef<HTMLDivElement>(null);
+  const { videoTrack, camOn } = preview;
 
   useEffect(() => {
     const el = previewRef.current;
-    if (!preview.videoTrack || !el || !preview.camOn) return;
-    preview.videoTrack.play(el);
+    if (!videoTrack || !el || !camOn) return;
+    try {
+      videoTrack.play(el);
+    } catch {
+      /* ignore play errors */
+    }
     return () => {
-      try { preview.videoTrack?.stop(); } catch { /* ignore */ }
+      try {
+        videoTrack.stop();
+      } catch {
+        /* ignore */
+      }
     };
-  }, [preview.videoTrack, preview.camOn]);
+  }, [videoTrack, camOn]);
 
   return (
     <div className="bg-card border border-border rounded-2xl overflow-hidden">
